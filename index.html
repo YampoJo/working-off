@@ -694,13 +694,21 @@
 
                         const slotName = (slot.display && slot.display !== "Отработка") ? slot.display : "Отработка";
 
-                        btn.innerHTML = `
-                            <div class="slot-name">${slotName}</div>
-                            <div class="slot-datetime">${slot.time}</div>
-                            <div class="slot-status ${isFull ? 'full' : ''}">
-                                ${isFull ? 'Мест нет' : `${slot.booked}/${slot.max}`}
-                            </div>
-                        `;
+
+                        const nameEl = document.createElement('div');
+                        nameEl.className = 'slot-name';
+                        nameEl.textContent = slotName;
+
+                        const timeEl = document.createElement('div');
+                        timeEl.className = 'slot-datetime';
+                        timeEl.textContent = slot.time;
+
+                        const statusEl = document.createElement('div');
+                        statusEl.className = 'slot-status' + (isFull ? ' full' : '');
+                        statusEl.textContent = isFull ? 'Мест нет' : `${slot.booked}/${slot.max}`;
+
+                        btn.append(nameEl, timeEl, statusEl);
+
 
                         if (!isFull) {
                             btn.addEventListener('click', () => {
@@ -727,10 +735,19 @@
         btnElement.classList.add('active');
         selectedSlot = slot;
         
-        els.selectedDateText.innerHTML = `
-            <div style="font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; color: var(--heading);">${slotName}</div>
-            <div style="font-size: 1rem; font-weight: 600; color: var(--primary);">${datetimeStr}</div>
-        `;
+
+        els.selectedDateText.innerHTML = '';
+
+        const titleEl = document.createElement('div');
+        titleEl.style.cssText = 'font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; color: var(--heading);';
+        titleEl.textContent = slotName;
+
+        const dateEl = document.createElement('div');
+        dateEl.style.cssText = 'font-size: 1rem; font-weight: 600; color: var(--primary);';
+        dateEl.textContent = datetimeStr;
+
+        els.selectedDateText.append(titleEl, dateEl);
+        
         
         els.form.reset();
         els.submitBtn.disabled = true;
