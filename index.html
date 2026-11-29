@@ -784,9 +784,7 @@
             return;
         }
 
-        const pdnLabel = document.querySelector('label[for="pdn-agree"]');
-        const pdnAgreementText = pdnLabel ? pdnLabel.innerText.trim() : 'Текст согласия не найден';
-
+        
         els.submitBtn.disabled = true;
         els.submitBtn.textContent = 'Отправка...';
         hideMessage();
@@ -796,7 +794,7 @@
             childName: childName,
             parentName: parentName,
             phone: phone,
-            pdnAgreement: pdnAgreementText 
+            pdnAgreement: true 
         };
 
         try {
