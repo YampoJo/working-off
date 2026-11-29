@@ -756,6 +756,12 @@
 
         async function loadBookings() {
         try {
+            const scheduleData = await apiCall('GET', 'adminSchedule');
+            const maxMap = {};
+            scheduleData.forEach(s => {
+                maxMap[`${s.date}|${s.time}`] = s.max;
+            });
+
             const data = await apiCall('GET', 'bookings');
             const container = document.getElementById('bookings-container');
             container.innerHTML = '';
@@ -768,7 +774,15 @@
             const slotsMap = {};
             data.forEach(b => {
                 const key = `${b.date}|${b.time}`;
-                if (!slotsMap[key]) slotsMap[key] = { date: b.date, time: b.time, display: b.display, max: b.max, bookings: [] };
+                if (!slotsMap[key]) {
+                slotsMap[key] = { 
+                        date: b.date, 
+                        time: b.time, 
+                        display: b.display, 
+                        max: maxMap[key] || 7, 
+                        bookings: [] 
+                    };
+                }
                 slotsMap[key].bookings.push(b);
             });
 
@@ -783,7 +797,7 @@
                 slotDiv.className = 'slot-group';
 
                 const maxSpots = 7; // см. примечание в конце
-                const isFull = slot.bookings.length >= maxSpots;
+                const isFull = slot.bookings.length >= slot.max;
                 const dateObj = new Date(slot.date + 'T00:00:00');
                 const formattedDate = `${dateObj.getDate()} ${monthNames[dateObj.getMonth()]} (${days[dateObj.getDay()]})`;
                 const slotName = (slot.display && slot.display !== "Отработка") ? slot.display : "Отработка";
@@ -810,7 +824,7 @@
                             <div class="slot-meta">${escapeHtml(formattedDate)}, ${escapeHtml(slot.time)}</div>
                         </div>
                         <div class="slot-actions">
-                            <span class="slot-badge ${isFull ? 'full' : 'free'}">${slot.bookings.length} из ${maxSpots}</span>
+                            <span class="slot-badge ${isFull ? 'full' : 'free'}">${slot.bookings.length} из ${slot.max}</span>
                             <span class="expand-icon">▶</span>
                         </div>
                     </div>
