@@ -577,6 +577,7 @@
         els.form.reset();
         els.submitBtn.disabled = true;
         selectedSlot = null;
+        resetCaptcha();
         loadSchedule();
         showStep('dates');
     });
@@ -761,6 +762,15 @@
         showStep('form');
     }
 
+    function resetCaptcha() {
+        const captchaInput = document.querySelector('input[name="smart-token"]');
+        if (captchaInput) captchaInput.value = '';
+        
+        if (typeof window.ycSmartCaptcha !== 'undefined') {
+            window.ycSmartCaptcha.reset(); 
+        }
+    }
+    
     async function handleSubmit(e) {
         e.preventDefault();
         if (!selectedSlot) return;
@@ -821,8 +831,17 @@
             const data = await res.json();
 
             if (!res.ok) {
+                if (res.status === 403) {
+                    showMessage(data.error || 'Ошибка проверки. Пожалуйста, пройдите капчу заново.', 'error');
+                    resetCaptcha();
+                    els.submitBtn.disabled = false;
+                    els.submitBtn.textContent = 'Записаться';
+                    return;
+                }
+
                 if (res.status === 409) {
                     showMessage(data.error || 'К сожалению, это место только что заняли или вы уже записаны.', 'error');
+                    resetCaptcha();
                     els.submitBtn.disabled = false;
                     els.submitBtn.textContent = 'Записаться';
                     return;
@@ -836,9 +855,7 @@
             showMessage(err.message, 'error');
             els.submitBtn.disabled = false;
             els.submitBtn.textContent = 'Записаться';
-            if (window.yandexSmartCaptcha) {
-                window.yandexSmartCaptcha.reset();
-            }
+            resetCaptcha();
         }
     }
 
