@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://functions.yandexcloud.net; img-src 'self' data: https:; form-action 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://smartcaptcha.yandexcloud.net https://captcha.yandex.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://smartcaptcha.yandexcloud.net https://captcha.yandex.net; font-src https://fonts.gstatic.com; connect-src 'self' https://functions.yandexcloud.net https://smartcaptcha.yandexcloud.net https://captcha.yandex.net; img-src 'self' data: https: https://captcha.yandex.net; frame-src https://smartcaptcha.yandexcloud.net https://captcha.yandex.net; form-action 'self';">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Запись на отработку | Академия ТОП Юго-Западная</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://smartcaptcha.yandexcloud.net/captcha.js" defer></script>
     <style>
         :root {
             --primary: #00c48c;
@@ -498,7 +499,11 @@
                         <a href="https://yampojo.github.io/working-off/policy.html" target="_blank">Политикой обработки персональных данных.</a>
                     </label>
                 </div>
-                
+
+                <div style="margin-bottom: 20px; display: flex; justify-content: center;">
+                    <div id="captcha-container" class="smart-captcha" data-sitekey="ysc1_8R2t7fd08S27W3YYJ3sTjpSExthCunG1aIBwRITZ13e68d69"></div>
+                </div>
+
                 <input type="text" id="honeypot-field" name="website_check" style="display: none !important;" tabindex="-1" autocomplete="off">
                 <button type="submit" class="submit-btn" id="submit-btn" disabled>Записаться</button>
             </form>
@@ -760,6 +765,14 @@
         e.preventDefault();
         if (!selectedSlot) return;
 
+        const captchaInput = document.querySelector('input[name="smart-token"]');
+        const captchaToken = captchaInput ? captchaInput.value : null;
+
+        if (!captchaToken) {
+            showMessage('Пожалуйста, пройдите проверку "Я не робот"', 'error');
+            return;
+        }
+
         const honeypot = document.getElementById('honeypot-field').value;
         if (honeypot) return; 
 
@@ -794,7 +807,8 @@
             childName: childName,
             parentName: parentName,
             phone: phone,
-            pdnAgreement: true 
+            pdnAgreement: true,
+            'smart-token': captchaToken
         };
 
         try {
@@ -822,6 +836,9 @@
             showMessage(err.message, 'error');
             els.submitBtn.disabled = false;
             els.submitBtn.textContent = 'Записаться';
+            if (window.yandexSmartCaptcha) {
+                window.yandexSmartCaptcha.reset();
+            }
         }
     }
 
