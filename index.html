@@ -500,9 +500,9 @@
                     </label>
                 </div>
 
-                <div style="margin-bottom: 20px; display: flex; justify-content: center;">
-                    <div id="captcha-container" class="smart-captcha" data-sitekey="ysc1_8R2t7fd08S27W3YYJ3sTjpSExthCunG1aIBwRITZ13e68d69"></div>
-                </div>
+                
+
+                <div id="captcha-wrapper" style="margin-bottom: 20px; min-height: 0; transition: min-height 0.2s;"></div>
 
                 <input type="text" id="honeypot-field" name="website_check" style="display: none !important;" tabindex="-1" autocomplete="off">
                 <button type="submit" class="submit-btn" id="submit-btn" disabled>Записаться</button>
@@ -569,15 +569,27 @@
     document.addEventListener('DOMContentLoaded', loadSchedule);
 
     els.pdnAgree.addEventListener('change', () => {
-        els.submitBtn.disabled = !els.pdnAgree.checked;
+        if (els.pdnAgree.checked) {
+            renderCaptcha();
+        } else {
+            destroyCaptcha();
+        }
+        updateSubmitButtonState();
     });
 
-    els.backToDates.addEventListener('click', () => showStep('dates'));
-    els.newBooking.addEventListener('click', () => {
+    els.backToDates.addEventListener('click', () => {
         els.form.reset();
+        destroyCaptcha();
         els.submitBtn.disabled = true;
         selectedSlot = null;
-        resetCaptcha();
+        showStep('dates');
+    });
+
+    els.newBooking.addEventListener('click', () => {
+        els.form.reset();
+        destroyCaptcha();
+        els.submitBtn.disabled = true;
+        selectedSlot = null;
         loadSchedule();
         showStep('dates');
     });
@@ -762,36 +774,99 @@
         showStep('form');
     }
 
-    function resetCaptcha() {
-        const container = document.getElementById('captcha-container');
-        if (!container) return;
+    // function resetCaptcha() {
+    //     const container = document.getElementById('captcha-container');
+    //     if (!container) return;
 
-        // 1. Очищаем скрытое поле с токеном
-        const captchaInput = document.querySelector('input[name="smart-token"]');
-        if (captchaInput) captchaInput.value = '';
+    //     // 1. Очищаем скрытое поле с токеном
+    //     const captchaInput = document.querySelector('input[name="smart-token"]');
+    //     if (captchaInput) captchaInput.value = '';
 
-        // 2. Очищаем контейнер (удаляем зависший iframe)
-        container.innerHTML = '';
+    //     // 2. Очищаем контейнер (удаляем зависший iframe)
+    //     container.innerHTML = '';
 
-        // 3. Получаем sitekey из родительского контейнера
-        const sitekey = container.getAttribute('data-sitekey');
+    //     // 3. Получаем sitekey из родительского контейнера
+    //     const sitekey = container.getAttribute('data-sitekey');
         
-        // 4. Создаем новый div для капчи с правильными атрибутами
-        const newDiv = document.createElement('div');
-        newDiv.className = 'smart-captcha';
-        newDiv.setAttribute('data-sitekey', sitekey);
+    //     // 4. Создаем новый div для капчи с правильными атрибутами
+    //     const newDiv = document.createElement('div');
+    //     newDiv.className = 'smart-captcha';
+    //     newDiv.setAttribute('data-sitekey', sitekey);
         
-        // 5. Добавляем в контейнер
-        container.appendChild(newDiv);
+    //     // 5. Добавляем в контейнер
+    //     container.appendChild(newDiv);
 
-        // 6. Инициализируем капчу через ПРАВИЛЬНЫЙ API Яндекса
+    //     // 6. Инициализируем капчу через ПРАВИЛЬНЫЙ API Яндекса
+    //     if (typeof window.smartCaptcha !== 'undefined') {
+    //         window.smartCaptcha.render(newDiv, {
+    //             sitekey: sitekey
+    //         });
+    //     } else {
+    //         console.warn('SmartCaptcha API не загружен');
+    //     }
+    // }
+        const CAPTCHA_SITEKEY = 'ysc1_8R2t7fd08S27W3YYJ3sTjpSExthCunG1aIBwRITZ13e68d69'; // <-- Замените на реальный ключ
+
+    function renderCaptcha() {
+        const wrapper = document.getElementById('captcha-wrapper');
+        if (!wrapper) return;
+
+        // Если уже есть — не рендерим повторно
+        if (wrapper.querySelector('.smart-captcha')) return;
+
+        const captchaDiv = document.createElement('div');
+        captchaDiv.className = 'smart-captcha';
+        captchaDiv.setAttribute('data-sitekey', CAPTCHA_SITEKEY);
+        wrapper.appendChild(captchaDiv);
+
         if (typeof window.smartCaptcha !== 'undefined') {
-            window.smartCaptcha.render(newDiv, {
-                sitekey: sitekey
+            window.smartCaptcha.render(captchaDiv, {
+                sitekey: CAPTCHA_SITEKEY,
+                callback: function(token) {
+                    // Капча пройдена — разблокируем кнопку
+                    updateSubmitButtonState();
+                },
+                'expired-callback': function() {
+                    // Токен истёк — блокируем кнопку
+                    updateSubmitButtonState();
+                },
+                'error-callback': function() {
+                    updateSubmitButtonState();
+                }
             });
         } else {
-            console.warn('SmartCaptcha API не загружен');
+            console.warn('SmartCaptcha API ещё не загружен');
         }
+    }
+
+    function destroyCaptcha() {
+        const wrapper = document.getElementById('captcha-wrapper');
+        if (!wrapper) return;
+
+        const captchaDiv = wrapper.querySelector('.smart-captcha');
+        if (captchaDiv && typeof window.smartCaptcha !== 'undefined' && captchaDiv.smartCaptchaInstanceId) {
+            try {
+                window.smartCaptcha.destroy(captchaDiv.smartCaptchaInstanceId);
+            } catch (e) {
+            }
+        }
+
+        wrapper.innerHTML = '';
+
+        const captchaInput = document.querySelector('input[name="smart-token"]');
+        if (captchaInput) captchaInput.value = '';
+    }
+
+    function resetCaptcha() {
+        destroyCaptcha();
+        renderCaptcha();
+    }
+
+    function updateSubmitButtonState() {
+        const pdnChecked = els.pdnAgree.checked;
+        const captchaInput = document.querySelector('input[name="smart-token"]');
+        const hasToken = !!(captchaInput && captchaInput.value);
+        els.submitBtn.disabled = !(pdnChecked && hasToken);
     }
     
     async function handleSubmit(e) {
@@ -857,21 +932,19 @@
                 if (res.status === 403) {
                     showMessage(data.error || 'Ошибка проверки. Пожалуйста, пройдите капчу заново.', 'error');
                     resetCaptcha();
-                    els.submitBtn.disabled = false;
+                    updateSubmitButtonState();
                     els.submitBtn.textContent = 'Записаться';
                     return;
                 }
-
                 if (res.status === 409) {
                     showMessage(data.error || 'К сожалению, это место только что заняли или вы уже записаны.', 'error');
-                    resetCaptcha();
                     els.submitBtn.disabled = false;
                     els.submitBtn.textContent = 'Записаться';
                     return;
                 }
                 throw new Error(data.error || 'Ошибка при записи');
             }
-
+            destroyCaptcha();
             showStep('success');
 
         } catch (err) {
