@@ -763,11 +763,34 @@
     }
 
     function resetCaptcha() {
+        const container = document.getElementById('captcha-container');
+        if (!container) return;
+
+        // 1. Очищаем скрытое поле с токеном
         const captchaInput = document.querySelector('input[name="smart-token"]');
         if (captchaInput) captchaInput.value = '';
+
+        // 2. Очищаем контейнер (удаляем зависший iframe)
+        container.innerHTML = '';
+
+        // 3. Получаем sitekey из родительского контейнера
+        const sitekey = container.getAttribute('data-sitekey');
         
-        if (typeof window.ycSmartCaptcha !== 'undefined') {
-            window.ycSmartCaptcha.reset(); 
+        // 4. Создаем новый div для капчи с правильными атрибутами
+        const newDiv = document.createElement('div');
+        newDiv.className = 'smart-captcha';
+        newDiv.setAttribute('data-sitekey', sitekey);
+        
+        // 5. Добавляем в контейнер
+        container.appendChild(newDiv);
+
+        // 6. Инициализируем капчу через ПРАВИЛЬНЫЙ API Яндекса
+        if (typeof window.smartCaptcha !== 'undefined') {
+            window.smartCaptcha.render(newDiv, {
+                sitekey: sitekey
+            });
+        } else {
+            console.warn('SmartCaptcha API не загружен');
         }
     }
     
