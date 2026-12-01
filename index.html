@@ -9,6 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://smartcaptcha.yandexcloud.net/captcha.js" defer></script>
+    <script src="working-off-captcha.js" defer></script>
     <style>
         :root {
             --primary: #00c48c;
@@ -570,16 +571,18 @@
 
     els.pdnAgree.addEventListener('change', () => {
         if (els.pdnAgree.checked) {
-            renderCaptcha();
+            window.CaptchaManager.render('captcha-wrapper', () => {
+                updateSubmitButtonState();
+            });
         } else {
-            destroyCaptcha();
+            window.CaptchaManager.destroy('captcha-wrapper');
+            updateSubmitButtonState();
         }
-        updateSubmitButtonState();
     });
 
     els.backToDates.addEventListener('click', () => {
         els.form.reset();
-        destroyCaptcha();
+        window.CaptchaManager.destroy('captcha-wrapper');
         els.submitBtn.disabled = true;
         selectedSlot = null;
         showStep('dates');
@@ -587,12 +590,18 @@
 
     els.newBooking.addEventListener('click', () => {
         els.form.reset();
-        destroyCaptcha();
+        window.CaptchaManager.destroy('captcha-wrapper');
         els.submitBtn.disabled = true;
         selectedSlot = null;
         loadSchedule();
         showStep('dates');
     });
+
+    function updateSubmitButtonState() {
+        const pdnChecked = els.pdnAgree.checked;
+        const hasToken = !!window.CaptchaManager.getToken();
+        els.submitBtn.disabled = !(pdnChecked && hasToken);
+    }
 
     els.form.addEventListener('submit', handleSubmit);
 
@@ -774,107 +783,12 @@
         showStep('form');
     }
 
-    // function resetCaptcha() {
-    //     const container = document.getElementById('captcha-container');
-    //     if (!container) return;
-
-    //     // 1. Очищаем скрытое поле с токеном
-    //     const captchaInput = document.querySelector('input[name="smart-token"]');
-    //     if (captchaInput) captchaInput.value = '';
-
-    //     // 2. Очищаем контейнер (удаляем зависший iframe)
-    //     container.innerHTML = '';
-
-    //     // 3. Получаем sitekey из родительского контейнера
-    //     const sitekey = container.getAttribute('data-sitekey');
-        
-    //     // 4. Создаем новый div для капчи с правильными атрибутами
-    //     const newDiv = document.createElement('div');
-    //     newDiv.className = 'smart-captcha';
-    //     newDiv.setAttribute('data-sitekey', sitekey);
-        
-    //     // 5. Добавляем в контейнер
-    //     container.appendChild(newDiv);
-
-    //     // 6. Инициализируем капчу через ПРАВИЛЬНЫЙ API Яндекса
-    //     if (typeof window.smartCaptcha !== 'undefined') {
-    //         window.smartCaptcha.render(newDiv, {
-    //             sitekey: sitekey
-    //         });
-    //     } else {
-    //         console.warn('SmartCaptcha API не загружен');
-    //     }
-    // }
-        const CAPTCHA_SITEKEY = 'ysc1_8R2t7fd08S27W3YYJ3sTjpSExthCunG1aIBwRITZ13e68d69'; // <-- Замените на реальный ключ
-
-    function renderCaptcha() {
-        const wrapper = document.getElementById('captcha-wrapper');
-        if (!wrapper) return;
-
-        // Если уже есть — не рендерим повторно
-        if (wrapper.querySelector('.smart-captcha')) return;
-
-        const captchaDiv = document.createElement('div');
-        captchaDiv.className = 'smart-captcha';
-        captchaDiv.setAttribute('data-sitekey', CAPTCHA_SITEKEY);
-        wrapper.appendChild(captchaDiv);
-
-        if (typeof window.smartCaptcha !== 'undefined') {
-            window.smartCaptcha.render(captchaDiv, {
-                sitekey: CAPTCHA_SITEKEY,
-                callback: function(token) {
-                    // Капча пройдена — разблокируем кнопку
-                    updateSubmitButtonState();
-                },
-                'expired-callback': function() {
-                    // Токен истёк — блокируем кнопку
-                    updateSubmitButtonState();
-                },
-                'error-callback': function() {
-                    updateSubmitButtonState();
-                }
-            });
-        } else {
-            console.warn('SmartCaptcha API ещё не загружен');
-        }
-    }
-
-    function destroyCaptcha() {
-        const wrapper = document.getElementById('captcha-wrapper');
-        if (!wrapper) return;
-
-        const captchaDiv = wrapper.querySelector('.smart-captcha');
-        if (captchaDiv && typeof window.smartCaptcha !== 'undefined' && captchaDiv.smartCaptchaInstanceId) {
-            try {
-                window.smartCaptcha.destroy(captchaDiv.smartCaptchaInstanceId);
-            } catch (e) {
-            }
-        }
-
-        wrapper.innerHTML = '';
-
-        const captchaInput = document.querySelector('input[name="smart-token"]');
-        if (captchaInput) captchaInput.value = '';
-    }
-
-    function resetCaptcha() {
-        destroyCaptcha();
-        renderCaptcha();
-    }
-
-    function updateSubmitButtonState() {
-        const pdnChecked = els.pdnAgree.checked;
-        const captchaInput = document.querySelector('input[name="smart-token"]');
-        const hasToken = !!(captchaInput && captchaInput.value);
-        els.submitBtn.disabled = !(pdnChecked && hasToken);
-    }
-    
     async function handleSubmit(e) {
         e.preventDefault();
         if (!selectedSlot) return;
 
         const captchaInput = document.querySelector('input[name="smart-token"]');
-        const captchaToken = captchaInput ? captchaInput.value : null;
+        const captchaToken = window.CaptchaManager.getToken();
 
         if (!captchaToken) {
             showMessage('Пожалуйста, пройдите проверку "Я не робот"', 'error');
@@ -904,7 +818,6 @@
             showMessage('Введите номер телефона полностью в формате +7 (999) 888-77-66', 'error');
             return;
         }
-
         
         els.submitBtn.disabled = true;
         els.submitBtn.textContent = 'Отправка...';
@@ -931,8 +844,9 @@
             if (!res.ok) {
                 if (res.status === 403) {
                     showMessage(data.error || 'Ошибка проверки. Пожалуйста, пройдите капчу заново.', 'error');
-                    resetCaptcha();
-                    updateSubmitButtonState();
+                    window.CaptchaManager.reset('captcha-wrapper', () => {
+                        updateSubmitButtonState();
+                    });
                     els.submitBtn.textContent = 'Записаться';
                     return;
                 }
@@ -944,14 +858,17 @@
                 }
                 throw new Error(data.error || 'Ошибка при записи');
             }
-            destroyCaptcha();
+
+            window.CaptchaManager.destroy('captcha-wrapper');
             showStep('success');
 
         } catch (err) {
             showMessage(err.message, 'error');
             els.submitBtn.disabled = false;
             els.submitBtn.textContent = 'Записаться';
-            resetCaptcha();
+            window.CaptchaManager.reset('captcha-wrapper', () => {
+                updateSubmitButtonState();
+            });
         }
     }
 
