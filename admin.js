@@ -1,9 +1,11 @@
+// admin.js
 function escapeHtml(v) {
     return String(v ?? '').replace(/[&<>"']/g, c => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[c]);
 }
 
+// Глобальный делегированный обработчик для динамических кнопок (удаление и т.д.)
 document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-action]');
     if (!el) return;
@@ -26,6 +28,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (authToken && userRole) showDashboard();
     else showLogin();
+
+    // === ПРИВЯЗКА ОБРАБОТЧИКОВ СОБЫТИЙ (вместо inline onclick/onchange) ===
+    
+    const btnLogout = document.getElementById('btn-logout');
+    if (btnLogout) btnLogout.addEventListener('click', logout);
+
+    document.querySelectorAll('.tab[data-tab]').forEach(tab => {
+        tab.addEventListener('click', () => switchTab(tab.dataset.tab, tab));
+    });
+
+    const btnRefresh = document.getElementById('btn-refresh-bookings');
+    if (btnRefresh) btnRefresh.addEventListener('click', loadBookings);
+
+    const toggleRecurring = document.getElementById('toggle-recurring');
+    if (toggleRecurring) toggleRecurring.addEventListener('change', toggleRecurringMode);
+
+    const btnAddSlot = document.getElementById('btn-add-slot');
+    if (btnAddSlot) btnAddSlot.addEventListener('click', addSlot);
+
+    const btnAddBulk = document.getElementById('btn-add-bulk-slots');
+    if (btnAddBulk) btnAddBulk.addEventListener('click', addBulkSlots);
+
+    const btnCreateAdmin = document.getElementById('btn-create-admin');
+    if (btnCreateAdmin) btnCreateAdmin.addEventListener('click', createAdmin);
 });
 
 document.getElementById('login-form').addEventListener('submit', async (e) => {
@@ -46,11 +72,7 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
 
     try {
         const data = await apiCall('POST', 'login', { 
-            body: { 
-                login, 
-                password, 
-                'smart-token': captchaToken 
-            } 
+            body: { login, password, 'smart-token': captchaToken } 
         });
 
         if (data.token) {
@@ -62,9 +84,7 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
         }
     } catch (err) {
         document.getElementById('login-error').textContent = err.message || 'Ошибка входа';
-        if (window.CaptchaManager) {
-            window.CaptchaManager.reset('captcha-wrapper');
-        }
+        if (window.CaptchaManager) window.CaptchaManager.reset('captcha-wrapper');
     } finally {
         btn.disabled = false;
         btn.textContent = 'Войти в систему';
@@ -89,20 +109,24 @@ function logout() {
     localStorage.removeItem('makeup_admin_role');
     authToken = null;
     userRole = null;
-    if (window.CaptchaManager) {
-        window.CaptchaManager.reset('captcha-wrapper');
-    }
-
+    if (window.CaptchaManager) window.CaptchaManager.reset('captcha-wrapper');
     showLogin();
     document.getElementById('login-input').value = '';
     document.getElementById('password-input').value = '';
     document.getElementById('login-error').textContent = '';
 }
 
-function switchTab(tabName) {
+function switchTab(tabName, tabElement = null) {
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('[id^="view-"]').forEach(v => v.classList.add('hidden'));
-    event.target.classList.add('active');
+    
+    if (tabElement) {
+        tabElement.classList.add('active');
+    } else {
+        const targetTab = document.querySelector(`.tab[data-tab="${tabName}"]`);
+        if (targetTab) targetTab.classList.add('active');
+    }
+    
     document.getElementById(`view-${tabName}`).classList.remove('hidden');
     if (tabName === 'bookings') loadBookings();
     if (tabName === 'schedule') loadSchedule();
@@ -121,7 +145,11 @@ function showModal({ title = 'Информация', message, buttons = [{ text:
             const button = document.createElement('button');
             button.className = `btn btn-${btn.type || 'primary'}`;
             button.textContent = btn.text;
-            button.onclick = () => { overlay.classList.add('hidden'); resolve(btn.value); };
+            // Используем addEventListener вместо onclick для строгого CSP
+            button.addEventListener('click', () => { 
+                overlay.classList.add('hidden'); 
+                resolve(btn.value); 
+            });
             btnsEl.appendChild(button);
         });
         overlay.classList.remove('hidden');
@@ -167,9 +195,7 @@ async function loadBookings() {
     try {
         const scheduleData = await apiCall('GET', 'adminSchedule');
         const maxMap = {};
-        scheduleData.forEach(s => {
-            maxMap[`${s.date}|${s.time}`] = s.max;
-        });
+        scheduleData.forEach(s => { maxMap[`${s.date}|${s.time}`] = s.max; });
 
         const data = await apiCall('GET', 'bookings');
         const container = document.getElementById('bookings-container');
@@ -184,27 +210,18 @@ async function loadBookings() {
         data.forEach(b => {
             const key = `${b.date}|${b.time}`;
             if (!slotsMap[key]) {
-                slotsMap[key] = { 
-                    date: b.date, 
-                    time: b.time, 
-                    display: b.display, 
-                    max: maxMap[key] || 7, 
-                    bookings: [] 
-                };
+                slotsMap[key] = { date: b.date, time: b.time, display: b.display, max: maxMap[key] || 7, bookings: [] };
             }
             slotsMap[key].bookings.push(b);
         });
 
-        const slotsArray = Object.values(slotsMap)
-            .sort((a, b) => new Date(`${a.date}T${a.time}`) - new Date(`${b.date}T${b.time}`));
-
+        const slotsArray = Object.values(slotsMap).sort((a, b) => new Date(`${a.date}T${a.time}`) - new Date(`${b.date}T${b.time}`));
         const monthNames = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
         const days = ['ВС','ПН','ВТ','СР','ЧТ','ПТ','СБ'];
 
         slotsArray.forEach(slot => {
             const slotDiv = document.createElement('div');
             slotDiv.className = 'slot-group';
-
             const isFull = slot.bookings.length >= slot.max;
             const dateObj = new Date(slot.date + 'T00:00:00');
             const formattedDate = `${dateObj.getDate()} ${monthNames[dateObj.getMonth()]} (${days[dateObj.getDay()]})`;
@@ -212,10 +229,7 @@ async function loadBookings() {
 
             const rows = slot.bookings.map(b => {
                 const dt = new Date(b.createdAt + '+03:00');
-                const createdAt = isNaN(dt) ? '—' : dt.toLocaleString('ru-RU', {
-                    timeZone: 'Europe/Moscow', day: '2-digit', month: '2-digit',
-                    year: 'numeric', hour: '2-digit', minute: '2-digit'
-                });
+                const createdAt = isNaN(dt) ? '—' : dt.toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
                 return `<tr>
                     <td data-label="Ребёнок" style="font-weight:600;">${escapeHtml(b.childName)}</td>
                     <td data-label="Родитель">${escapeHtml(b.parentName)}</td>
@@ -318,17 +332,14 @@ async function loadSchedule() {
         tbody.innerHTML = data.map(s => {
             const isFull = s.booked >= s.max;
             const isDefault = !s.display || s.display === 'Отработка';
-            const displayHtml = isDefault
-                ? '<span style="color:var(--text-muted)">Отработка</span>'
-                : escapeHtml(s.display);
+            const displayHtml = isDefault ? '<span style="color:var(--text-muted)">Отработка</span>' : escapeHtml(s.display);
 
             return `<tr>
                 <td data-label="Дата" style="font-weight:600;">${escapeHtml(s.date)}</td>
                 <td data-label="Время">${escapeHtml(s.time || '—')}</td>
                 <td data-label="Текст">${displayHtml}</td>
                 <td data-label="Записано"><span class="slot-badge ${isFull ? 'full' : 'free'}">${Number(s.booked)} / ${Number(s.max)}</span></td>
-                <td data-label="Действия"><button class="btn btn-danger btn-sm" data-action="delete-slot"
-                    data-date="${escapeHtml(s.date)}" data-time="${escapeHtml(s.time)}" data-booked="${Number(s.booked)}">Удалить</button></td>
+                <td data-label="Действия"><button class="btn btn-danger btn-sm" data-action="delete-slot" data-date="${escapeHtml(s.date)}" data-time="${escapeHtml(s.time)}" data-booked="${Number(s.booked)}">Удалить</button></td>
             </tr>`;
         }).join('');
     } catch (e) { showToast('Ошибка загрузки расписания', 'error'); }

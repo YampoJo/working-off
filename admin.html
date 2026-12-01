@@ -5,9 +5,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Панель управления | Академия ТОП</title>
+    
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
     <link rel="stylesheet" href="admin.css">
     <script src="https://smartcaptcha.yandexcloud.net/captcha.js" defer></script>
     <script src="working-off-captcha.js" defer></script>
@@ -15,7 +17,6 @@
 </head>
 <body>
     <div class="container">
-
         <div id="login-screen" class="card" style="max-width: 440px; margin: 80px auto; text-align: center;">
             <a href="#" class="logo-small" style="margin-bottom: 24px;">Ю<span class="logo-accent">З</span><span class="logo-word">admin</span></a>
             <h2 style="font-size: 1.5rem; margin-bottom: 24px;">Вход в панель управления</h2>
@@ -41,20 +42,20 @@
                 <a href="#" class="logo-small">Ю<span class="logo-accent">З</span><span class="logo-word">admin</span></a>
                 <div style="display: flex; align-items: center; gap: 16px;">
                     <span id="user-role-display" style="font-size: 0.9rem; color: var(--text-muted); font-weight: 600; background: var(--bg); padding: 6px 12px; border-radius: 6px;"></span>
-                    <button class="btn btn-danger btn-sm" onclick="logout()">Выйти</button>
+                    <button id="btn-logout" class="btn btn-danger btn-sm">Выйти</button>
                 </div>
             </div>
 
             <div class="tabs">
-                <div class="tab active" onclick="switchTab('bookings')">Записи</div>
-                <div class="tab" onclick="switchTab('schedule')">Расписание</div>
-                <div class="tab hidden" id="tab-admins" onclick="switchTab('admins')">Администраторы</div>
+                <div class="tab active" data-tab="bookings">Записи</div>
+                <div class="tab" data-tab="schedule">Расписание</div>
+                <div class="tab hidden" id="tab-admins" data-tab="admins">Администраторы</div>
             </div>
 
             <div id="view-bookings" class="card hidden">
                 <h3>Записи на отработки</h3>
                 <div id="bookings-container"></div>
-                <button class="btn btn-primary btn-sm" onclick="loadBookings()" style="margin-top: 20px; width: auto;">Обновить список</button>
+                <button id="btn-refresh-bookings" class="btn btn-primary btn-sm" style="margin-top: 20px; width: auto;">Обновить список</button>
             </div>
 
             <div id="view-schedule" class="card hidden">
@@ -62,7 +63,7 @@
                 
                 <div style="margin-bottom: 20px;">
                     <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; color: var(--heading);">
-                        <input type="checkbox" id="toggle-recurring" onchange="toggleRecurringMode()" style="width: 20px; height: 20px; accent-color: var(--primary);">
+                        <input type="checkbox" id="toggle-recurring" style="width: 20px; height: 20px; accent-color: var(--primary);">
                         Создать расписание на несколько недель (пакетно)
                     </label>
                 </div>
@@ -84,7 +85,7 @@
                         <label>Мест</label>
                         <input type="number" id="new-slot-max" value="7" min="1">
                     </div>
-                    <button class="btn btn-primary" onclick="addSlot()" style="height: 48px; width: auto; min-width: 140px;">Добавить</button>
+                    <button id="btn-add-slot" class="btn btn-primary" style="height: 48px; width: auto; min-width: 140px;">Добавить</button>
                 </div>
 
                 <div id="recurring-slot-form" class="recurring-panel">
@@ -123,7 +124,7 @@
                             <label>Мест:</label>
                             <input type="number" id="recur-max" value="7" min="1">
                         </div>
-                        <button class="btn btn-primary" onclick="addBulkSlots()" style="height: 48px; width: auto; min-width: 180px;">Создать расписание</button>
+                        <button id="btn-add-bulk-slots" class="btn btn-primary" style="height: 48px; width: auto; min-width: 180px;">Создать расписание</button>
                     </div>
                 </div>
 
@@ -148,7 +149,7 @@
                         <label>Пароль (мин. 4 символа)</label>
                         <input type="password" id="new-admin-pass" required>
                     </div>
-                    <button class="btn btn-primary" onclick="createAdmin()" style="height: 48px; width: auto; min-width: 140px;">Создать</button>
+                    <button id="btn-create-admin" class="btn btn-primary" style="height: 48px; width: auto; min-width: 140px;">Создать</button>
                 </div>
                 <div class="table-container">
                     <table id="admins-table">
@@ -168,9 +169,7 @@
         <div class="modal-box">
             <div class="modal-title" id="modal-title">Подтверждение</div>
             <div class="modal-message" id="modal-message"></div>
-            <div class="modal-buttons" id="modal-buttons">
-                <button class="btn btn-primary" id="modal-ok">ОК</button>
-            </div>
+            <div class="modal-buttons" id="modal-buttons"></div>
         </div>
     </div>
 </body>
