@@ -1,0 +1,412 @@
+function escapeHtml(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[c]);
+}
+
+document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-action]');
+    if (!el) return;
+    switch (el.dataset.action) {
+        case 'toggle-slot':    toggleSlot(el.closest('.slot-header')); break;
+        case 'delete-booking': deleteBooking(el.dataset.id); break;
+        case 'delete-slot':    deleteSlot(el.dataset.date, el.dataset.time, Number(el.dataset.booked)); break;
+        case 'delete-admin':   deleteAdmin(el.dataset.login); break;
+    }
+});
+
+const API_URL = 'https://functions.yandexcloud.net/d4e1m42j6h2ei9q4c1gj';
+let authToken = localStorage.getItem('makeup_admin_token');
+let userRole = localStorage.getItem('makeup_admin_role');
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (typeof window.CaptchaManager !== 'undefined') {
+        window.CaptchaManager.render('captcha-wrapper');
+    }
+
+    if (authToken && userRole) showDashboard();
+    else showLogin();
+});
+
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const login = document.getElementById('login-input').value;
+    const password = document.getElementById('password-input').value;
+    const btn = e.target.querySelector('button');
+    
+    const captchaToken = window.CaptchaManager ? window.CaptchaManager.getToken() : null;
+    if (!captchaToken) {
+        document.getElementById('login-error').textContent = 'Пожалуйста, пройдите проверку "Я не робот"';
+        return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Вход...';
+    document.getElementById('login-error').textContent = '';
+
+    try {
+        const data = await apiCall('POST', 'login', { 
+            body: { 
+                login, 
+                password, 
+                'smart-token': captchaToken 
+            } 
+        });
+
+        if (data.token) {
+            authToken = data.token;
+            userRole = data.role;
+            localStorage.setItem('makeup_admin_token', authToken);
+            localStorage.setItem('makeup_admin_role', userRole);
+            showDashboard();
+        }
+    } catch (err) {
+        document.getElementById('login-error').textContent = err.message || 'Ошибка входа';
+        if (window.CaptchaManager) {
+            window.CaptchaManager.reset('captcha-wrapper');
+        }
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Войти в систему';
+    }
+});
+
+function showLogin() {
+    document.getElementById('login-screen').classList.remove('hidden');
+    document.getElementById('dashboard-screen').classList.add('hidden');
+}
+
+function showDashboard() {
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('dashboard-screen').classList.remove('hidden');
+    document.getElementById('user-role-display').textContent = `Роль: ${userRole === 'master' ? 'Директор' : 'МУП'}`;
+    if (userRole === 'master') document.getElementById('tab-admins').classList.remove('hidden');
+    loadBookings();
+}
+
+function logout() {
+    localStorage.removeItem('makeup_admin_token');
+    localStorage.removeItem('makeup_admin_role');
+    authToken = null;
+    userRole = null;
+    if (window.CaptchaManager) {
+        window.CaptchaManager.reset('captcha-wrapper');
+    }
+
+    showLogin();
+    document.getElementById('login-input').value = '';
+    document.getElementById('password-input').value = '';
+    document.getElementById('login-error').textContent = '';
+}
+
+function switchTab(tabName) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('[id^="view-"]').forEach(v => v.classList.add('hidden'));
+    event.target.classList.add('active');
+    document.getElementById(`view-${tabName}`).classList.remove('hidden');
+    if (tabName === 'bookings') loadBookings();
+    if (tabName === 'schedule') loadSchedule();
+    if (tabName === 'admins') loadAdmins();
+}
+
+function showModal({ title = 'Информация', message, buttons = [{ text: 'ОК', type: 'primary', value: true }] }) {
+    return new Promise((resolve) => {
+        const overlay = document.getElementById('modal-overlay');
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-message').textContent = message;
+        const btnsEl = document.getElementById('modal-buttons');
+        btnsEl.innerHTML = '';
+        
+        buttons.forEach(btn => {
+            const button = document.createElement('button');
+            button.className = `btn btn-${btn.type || 'primary'}`;
+            button.textContent = btn.text;
+            button.onclick = () => { overlay.classList.add('hidden'); resolve(btn.value); };
+            btnsEl.appendChild(button);
+        });
+        overlay.classList.remove('hidden');
+    });
+}
+
+function showAlert(message) {
+    return showModal({ title: 'Ошибка', message, buttons: [{ text: 'Понятно', type: 'primary', value: true }] });
+}
+
+function showConfirm(message) {
+    return showModal({
+        title: 'Подтверждение действия', 
+        message,
+        buttons: [
+            { text: 'Отмена', type: 'secondary', value: false },
+            { text: 'Подтвердить', type: 'danger', value: true }
+        ]
+    });
+}
+
+async function apiCall(method, action, { params = {}, body = null } = {}) {
+    const url = new URL(API_URL);
+    url.searchParams.set('action', action);
+    Object.keys(params).forEach(k => url.searchParams.set(k, params[k]));
+
+    const headers = { 'Content-Type': 'application/json' };
+    if (authToken) headers['X-Auth-Token'] = authToken;
+
+    const res = await fetch(url.toString(), { method, headers, body: body ? JSON.stringify(body) : undefined });
+    const data = await res.json().catch(() => ({}));
+    
+    if (res.status === 401) {
+        showToast('Сессия истекла. Выполните вход заново.', 'error');
+        logout();
+        throw new Error('Unauthorized');
+    }
+    if (!res.ok) throw new Error(data.error || `Ошибка ${res.status}`);
+    return data;
+}
+
+async function loadBookings() {
+    try {
+        const scheduleData = await apiCall('GET', 'adminSchedule');
+        const maxMap = {};
+        scheduleData.forEach(s => {
+            maxMap[`${s.date}|${s.time}`] = s.max;
+        });
+
+        const data = await apiCall('GET', 'bookings');
+        const container = document.getElementById('bookings-container');
+        container.innerHTML = '';
+
+        if (!data || data.length === 0) {
+            container.innerHTML = '<p style="text-align:center; color: var(--text-muted); padding: 40px; background: var(--bg); border-radius: 12px;">Записей пока нет</p>';
+            return;
+        }
+
+        const slotsMap = {};
+        data.forEach(b => {
+            const key = `${b.date}|${b.time}`;
+            if (!slotsMap[key]) {
+                slotsMap[key] = { 
+                    date: b.date, 
+                    time: b.time, 
+                    display: b.display, 
+                    max: maxMap[key] || 7, 
+                    bookings: [] 
+                };
+            }
+            slotsMap[key].bookings.push(b);
+        });
+
+        const slotsArray = Object.values(slotsMap)
+            .sort((a, b) => new Date(`${a.date}T${a.time}`) - new Date(`${b.date}T${b.time}`));
+
+        const monthNames = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+        const days = ['ВС','ПН','ВТ','СР','ЧТ','ПТ','СБ'];
+
+        slotsArray.forEach(slot => {
+            const slotDiv = document.createElement('div');
+            slotDiv.className = 'slot-group';
+
+            const isFull = slot.bookings.length >= slot.max;
+            const dateObj = new Date(slot.date + 'T00:00:00');
+            const formattedDate = `${dateObj.getDate()} ${monthNames[dateObj.getMonth()]} (${days[dateObj.getDay()]})`;
+            const slotName = (slot.display && slot.display !== "Отработка") ? slot.display : "Отработка";
+
+            const rows = slot.bookings.map(b => {
+                const dt = new Date(b.createdAt + '+03:00');
+                const createdAt = isNaN(dt) ? '—' : dt.toLocaleString('ru-RU', {
+                    timeZone: 'Europe/Moscow', day: '2-digit', month: '2-digit',
+                    year: 'numeric', hour: '2-digit', minute: '2-digit'
+                });
+                return `<tr>
+                    <td data-label="Ребёнок" style="font-weight:600;">${escapeHtml(b.childName)}</td>
+                    <td data-label="Родитель">${escapeHtml(b.parentName)}</td>
+                    <td data-label="Телефон"><a href="https://web.max.ru/" target="_blank" rel="noopener noreferrer" style="color: var(--primary); text-decoration: none; font-weight: 600;">${escapeHtml(b.phone)}</a></td>
+                    <td data-label="Записан" style="color: var(--text-muted); font-size: 0.85rem;">${escapeHtml(createdAt)}</td>
+                    <td data-label="Действия"><button class="btn btn-danger btn-sm" data-action="delete-booking" data-id="${escapeHtml(b.id)}">Отменить</button></td>
+                </tr>`;
+            }).join('');
+
+            slotDiv.innerHTML = `
+                <div class="slot-header" data-action="toggle-slot">
+                    <div class="slot-info">
+                        <div class="slot-title">${escapeHtml(slotName)}</div>
+                        <div class="slot-meta">${escapeHtml(formattedDate)}, ${escapeHtml(slot.time)}</div>
+                    </div>
+                    <div class="slot-actions">
+                        <span class="slot-badge ${isFull ? 'full' : 'free'}">${slot.bookings.length} из ${slot.max}</span>
+                        <span class="expand-icon">▶</span>
+                    </div>
+                </div>
+                <div class="slot-content">
+                    <div class="table-container">
+                        <table>
+                            <thead><tr><th>Ребёнок</th><th>Родитель</th><th>Телефон</th><th>Время записи</th><th style="width:100px;">Действия</th></tr></thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            container.appendChild(slotDiv);
+        });
+    } catch (e) { if (e.message !== 'Unauthorized') showToast(e.message, 'error'); }
+}
+
+function toggleSlot(headerElement) {
+    const content = headerElement.nextElementSibling;
+    const icon = headerElement.querySelector('.expand-icon');
+    headerElement.classList.toggle('expanded');
+    content.classList.toggle('expanded');
+    icon.classList.toggle('rotated');
+}
+
+async function deleteBooking(bookingId) {
+    const confirmed = await showConfirm('Вы уверены, что хотите отменить эту запись ребёнка? Это действие нельзя отменить.');
+    if (!confirmed) return;
+    try {
+        await apiCall('DELETE', 'deleteBooking', { params: { id: bookingId } });
+        showToast('Запись успешно отменена', 'success');
+        loadBookings();
+    } catch (e) { await showAlert(e.message); }
+}
+
+function toggleRecurringMode() {
+    const isRecurring = document.getElementById('toggle-recurring').checked;
+    document.getElementById('single-slot-form').style.display = isRecurring ? 'none' : 'flex';
+    const recForm = document.getElementById('recurring-slot-form');
+    const dayCheckboxes = document.querySelectorAll('.day-checkbox');
+
+    if (isRecurring) {
+        recForm.classList.add('active');
+        dayCheckboxes.forEach(cb => cb.disabled = false);
+        if (!document.getElementById('recur-start-date').value) {
+            document.getElementById('recur-start-date').value = new Date().toISOString().split('T')[0];
+        }
+    } else {
+        recForm.classList.remove('active');
+        dayCheckboxes.forEach(cb => { cb.disabled = true; cb.checked = false; });
+    }
+}
+
+async function addBulkSlots() {
+    const startDate = document.getElementById('recur-start-date').value;
+    const weeks = parseInt(document.getElementById('recur-weeks').value);
+    const time = document.getElementById('recur-time').value;
+    const display = document.getElementById('recur-display').value.trim();
+    const max = parseInt(document.getElementById('recur-max').value);
+    
+    const selectedDays = [];
+    document.querySelectorAll('.day-checkbox:checked').forEach(cb => selectedDays.push(parseInt(cb.value)));
+
+    if (!startDate || selectedDays.length === 0 || !time || !weeks || !max) {
+        return showToast('Заполните дату начала, выберите дни недели, время и места', 'error');
+    }
+
+    try {
+        const res = await apiCall('POST', 'addBulkSlots', { body: { start_date: startDate, days_of_week: selectedDays, time, display, max, weeks_count: weeks } });
+        showToast(res.message || 'Расписание успешно создано', 'success');
+        document.querySelectorAll('.day-checkbox:checked').forEach(cb => cb.checked = false);
+        document.getElementById('recur-time').value = '';
+        document.getElementById('recur-display').value = '';
+        loadSchedule();
+    } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function loadSchedule() {
+    try {
+        const data = await apiCall('GET', 'adminSchedule');
+        const tbody = document.getElementById('schedule-tbody');
+
+        tbody.innerHTML = data.map(s => {
+            const isFull = s.booked >= s.max;
+            const isDefault = !s.display || s.display === 'Отработка';
+            const displayHtml = isDefault
+                ? '<span style="color:var(--text-muted)">Отработка</span>'
+                : escapeHtml(s.display);
+
+            return `<tr>
+                <td data-label="Дата" style="font-weight:600;">${escapeHtml(s.date)}</td>
+                <td data-label="Время">${escapeHtml(s.time || '—')}</td>
+                <td data-label="Текст">${displayHtml}</td>
+                <td data-label="Записано"><span class="slot-badge ${isFull ? 'full' : 'free'}">${Number(s.booked)} / ${Number(s.max)}</span></td>
+                <td data-label="Действия"><button class="btn btn-danger btn-sm" data-action="delete-slot"
+                    data-date="${escapeHtml(s.date)}" data-time="${escapeHtml(s.time)}" data-booked="${Number(s.booked)}">Удалить</button></td>
+            </tr>`;
+        }).join('');
+    } catch (e) { showToast('Ошибка загрузки расписания', 'error'); }
+}
+
+async function addSlot() {
+    const date = document.getElementById('new-slot-date').value;
+    const time = document.getElementById('new-slot-time').value;
+    const display = document.getElementById('new-slot-display').value.trim();
+    const max = parseInt(document.getElementById('new-slot-max').value);
+    
+    if (!date || !time || !max) return showToast('Заполните дату, время и места', 'error');
+    if (date < new Date().toISOString().split('T')[0]) return showToast('Дата не может быть в прошлом', 'error');
+
+    try {
+        await apiCall('POST', 'addSlot', { body: { date, time, display, max } });
+        showToast('Слот успешно добавлен', 'success');
+        document.getElementById('new-slot-date').value = '';
+        document.getElementById('new-slot-time').value = '';
+        document.getElementById('new-slot-display').value = '';
+        loadSchedule();
+    } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteSlot(date, time, bookedCount) {
+    let msg = `Удалить слот на ${date} в ${time}?`;
+    if (bookedCount > 0) {
+        msg = `ВНИМАНИЕ!\n\nНа этот слот уже записано детей: ${bookedCount}.\n\nПри удалении все эти записи будут аннулированы.\n\nВы уверены, что уведомили родителей?`;
+    }
+    
+    const confirmed = await showConfirm(msg);
+    if (!confirmed) return;
+    
+    try {
+        await apiCall('DELETE', 'deleteSlot', { params: { date, time } });
+        showToast('Слот удалён', 'success');
+        loadSchedule();
+    } catch (e) { await showAlert(e.message); }
+}
+
+async function loadAdmins() {
+    try {
+        const data = await apiCall('GET', 'admins');
+        const tbody = document.getElementById('admins-tbody');
+        tbody.innerHTML = data.map(a => `<tr>
+            <td data-label="Логин" style="font-weight:600;">${escapeHtml(a.login)}</td>
+            <td data-label="Действия"><button class="btn btn-danger btn-sm" data-action="delete-admin" data-login="${escapeHtml(a.login)}">Удалить</button></td>
+        </tr>`).join('');
+    } catch (e) { if (e.message !== 'Unauthorized') showToast(e.message, 'error'); }
+}
+
+async function createAdmin() {
+    const login = document.getElementById('new-admin-login').value.trim();
+    const password = document.getElementById('new-admin-pass').value;
+    if (!login || password.length < 4) return showToast('Логин и пароль (мин. 4 символа) обязательны', 'error');
+    
+    try {
+        await apiCall('POST', 'createAdmin', { body: { login, password } });
+        showToast('Администратор успешно создан', 'success');
+        document.getElementById('new-admin-login').value = '';
+        document.getElementById('new-admin-pass').value = '';
+        loadAdmins();
+    } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteAdmin(login) {
+    const confirmed = await showConfirm(`Удалить администратора "${login}"?`);
+    if (!confirmed) return;
+    try {
+        await apiCall('DELETE', 'deleteAdmin', { params: { login } });
+        showToast('Администратор удалён', 'success');
+        loadAdmins();
+    } catch (e) { await showAlert(e.message); }
+}   
+
+function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast show ${type}`;
+    setTimeout(() => t.classList.remove('show'), 3500);
+}
