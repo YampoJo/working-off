@@ -1,13 +1,15 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://functions.yandexcloud.net; img-src 'self' data: https:; form-action 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://smartcaptcha.yandexcloud.net https://captcha.yandex.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://smartcaptcha.yandexcloud.net https://captcha.yandex.net; font-src https://fonts.gstatic.com; connect-src 'self' https://functions.yandexcloud.net https://smartcaptcha.yandexcloud.net https://captcha.yandex.net; img-src 'self' data: https: https://captcha.yandex.net; frame-src https://smartcaptcha.yandexcloud.net https://captcha.yandex.net; form-action 'self';">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Панель управления | Академия ТОП</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://smartcaptcha.yandexcloud.net/captcha.js" defer></script>
+    <script src="working-off-captcha.js" defer></script>
     <style>
         :root {
             --primary: #00c48c;
@@ -471,6 +473,9 @@
                     <label>Пароль</label>
                     <input type="password" id="password-input" required autocomplete="current-password">
                 </div>
+
+                <div id="captcha-wrapper" style="margin-bottom: 16px; min-height: 0; display: flex; justify-content: center;"></div>
+
                 <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;">Войти в систему</button>
                 <div id="login-error" style="color: var(--danger); text-align: center; margin-top: 16px; font-size: 0.9rem; font-weight: 600;"></div>
             </form>
@@ -637,22 +642,38 @@
     let userRole = localStorage.getItem('makeup_admin_role');
 
     document.addEventListener('DOMContentLoaded', () => {
+        if (typeof window.CaptchaManager !== 'undefined') {
+            window.CaptchaManager.render('captcha-wrapper');
+        }
+
         if (authToken && userRole) showDashboard();
         else showLogin();
     });
-
     document.getElementById('login-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const login = document.getElementById('login-input').value;
         const password = document.getElementById('password-input').value;
         const btn = e.target.querySelector('button');
         
+        const captchaToken = window.CaptchaManager ? window.CaptchaManager.getToken() : null;
+        if (!captchaToken) {
+            document.getElementById('login-error').textContent = 'Пожалуйста, пройдите проверку "Я не робот"';
+            return;
+        }
+
         btn.disabled = true;
         btn.textContent = 'Вход...';
         document.getElementById('login-error').textContent = '';
 
         try {
-            const data = await apiCall('POST', 'login', { body: { login, password } });
+            const data = await apiCall('POST', 'login', { 
+                body: { 
+                    login, 
+                    password, 
+                    'smart-token': captchaToken 
+                } 
+            });
+
             if (data.token) {
                 authToken = data.token;
                 userRole = data.role;
@@ -662,6 +683,9 @@
             }
         } catch (err) {
             document.getElementById('login-error').textContent = err.message || 'Ошибка входа';
+            if (window.CaptchaManager) {
+                window.CaptchaManager.reset('captcha-wrapper');
+            }
         } finally {
             btn.disabled = false;
             btn.textContent = 'Войти в систему';
@@ -686,9 +710,14 @@
         localStorage.removeItem('makeup_admin_role');
         authToken = null;
         userRole = null;
+        if (window.CaptchaManager) {
+            window.CaptchaManager.reset('captcha-wrapper');
+        }
+
         showLogin();
         document.getElementById('login-input').value = '';
         document.getElementById('password-input').value = '';
+        document.getElementById('login-error').textContent = '';
     }
 
     function switchTab(tabName) {

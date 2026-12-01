@@ -3,9 +3,8 @@ const CAPTCHA_SITEKEY = 'ysc1_8R2t7fd08S27W3YYJ3sTjpSExthCunG1aIBwRITZ13e68d69';
 
 window.CaptchaManager = {
     /**
-     * Рендерит капчу в указанный контейнер
-     * @param {string} wrapperId - ID контейнера (например, 'captcha-wrapper')
-     * @param {function} onSuccessCallback - функция, которая сработает при успешном прохождении
+     * @param {string} wrapperId - ID контейнера
+     * @param {function} onSuccessCallback - при успешном прохождении
      */
 
     render: function(wrapperId, onSuccessCallback) {
