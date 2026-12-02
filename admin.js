@@ -240,6 +240,7 @@ async function loadBookings() {
             const formattedDate = `${dateObj.getDate()} ${monthNames[dateObj.getMonth()]} (${days[dateObj.getDay()]})`;
             const slotName = (slot.display && slot.display !== "Отработка") ? slot.display : "Отработка";
 
+                
             const inArchive = isSlotInArchive(slot.date, slot.time);
             const headerClass = inArchive ? 'slot-header-expired' : '';
 
@@ -256,7 +257,7 @@ async function loadBookings() {
             }).join('');
 
             slotDiv.innerHTML = `
-                <div class="slot-header" data-action="toggle-slot">
+                <div class="slot-header ${headerClass}" data-action="toggle-slot">
                     <div class="slot-info">
                         <div class="slot-title">${escapeHtml(slotName)}</div>
                         <div class="slot-meta">${escapeHtml(formattedDate)}, ${escapeHtml(slot.time)}</div>
@@ -353,7 +354,7 @@ async function loadSchedule() {
             const inArchive = isSlotInArchive(s.date, s.time);
             const rowClass = inArchive ? 'slot-expired' : '';
 
-            return `<tr>
+            return `<tr class="${rowClass}">
                 <td data-label="Дата" style="font-weight:600;">${escapeHtml(s.date)}</td>
                 <td data-label="Время">${escapeHtml(s.time || '—')}</td>
                 <td data-label="Текст">${displayHtml}</td>
