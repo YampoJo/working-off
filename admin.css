@@ -411,6 +411,130 @@ tr.slot-expired td {
     background-color: #fef9c3 !important;
 }
 
+/*СТИЛИ ДЛЯ ВЫБОРА ГРУПП (MULTISELECT DROPDOWN)*/
+.groups-selector {
+    position: relative;
+    width: 100%;
+    max-width: 600px;
+}
+
+.groups-selector-display {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    background: #ffffff;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.groups-selector-display:hover {
+    border-color: var(--primary);
+}
+
+.groups-selector-display.open {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(0, 196, 140, 0.12);
+}
+
+.groups-selector-placeholder {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.group-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    background: var(--primary-light);
+    color: var(--primary);
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.group-tag-all {
+    background: var(--primary);
+    color: white;
+}
+
+.group-tag-remove {
+    background: none;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+    padding: 0 2px;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+}
+
+.group-tag-remove:hover {
+    opacity: 1;
+}
+
+.groups-selector-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    max-height: 240px;
+    overflow-y: auto;
+    background: white;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+    z-index: 100;
+    display: none;
+}
+
+.groups-selector-dropdown.open {
+    display: block;
+}
+
+.groups-selector-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: background 0.15s;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.groups-selector-option:hover {
+    background: var(--bg);
+}
+
+.groups-selector-option.is-all {
+    border-bottom: 1px solid var(--border);
+    font-weight: 700;
+    color: var(--heading);
+}
+
+.groups-selector-option input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--primary);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.groups-selector-empty {
+    padding: 16px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
 /* === АДАПТАЦИЯ ПОД ТЕЛЕФОН === */
 @media (max-width: 768px) {
     body { padding: 16px; }

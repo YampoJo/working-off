@@ -27,6 +27,7 @@ document.addEventListener('click', (e) => {
         case 'delete-booking': deleteBooking(el.dataset.id); break;
         case 'delete-slot':    deleteSlot(el.dataset.date, el.dataset.time, Number(el.dataset.booked)); break;
         case 'delete-admin':   deleteAdmin(el.dataset.login); break;
+        case 'delete-group':   deleteGroup(el.dataset.name); break;
     }
 });
 
@@ -114,6 +115,7 @@ function showDashboard() {
     document.getElementById('dashboard-screen').classList.remove('hidden');
     document.getElementById('user-role-display').textContent = `Роль: ${userRole === 'master' ? 'Директор' : 'МУП'}`;
     if (userRole === 'master') document.getElementById('tab-admins').classList.remove('hidden');
+    if (userRole === 'master') document.getElementById('tab-groups').classList.remove('hidden');
     loadBookings();
 }
 
@@ -127,6 +129,12 @@ function logout() {
     document.getElementById('login-input').value = '';
     document.getElementById('password-input').value = '';
     document.getElementById('login-error').textContent = '';
+    // Сбрасываем селекторы групп
+    if (typeof resetGroupsSelector === 'function') {
+        resetGroupsSelector('groups-selector-single');
+        resetGroupsSelector('groups-selector-bulk');
+    }
+
 }
 
 function switchTab(tabName, tabElement = null) {
@@ -144,6 +152,7 @@ function switchTab(tabName, tabElement = null) {
     if (tabName === 'bookings') loadBookings();
     if (tabName === 'schedule') loadSchedule();
     if (tabName === 'admins') loadAdmins();
+    if (tabName === 'groups') loadGroups();
 }
 
 function showModal({ title = 'Информация', message, buttons = [{ text: 'ОК', type: 'primary', value: true }] }) {
@@ -323,6 +332,8 @@ async function addBulkSlots() {
     const time = document.getElementById('recur-time').value;
     const display = document.getElementById('recur-display').value.trim();
     const max = parseInt(document.getElementById('recur-max').value);
+    const description = document.getElementById('recur-description').value.trim();
+    const groups = getSelectedGroups('groups-selector-bulk');
     
     const selectedDays = [];
     document.querySelectorAll('.day-checkbox:checked').forEach(cb => selectedDays.push(parseInt(cb.value)));
@@ -332,11 +343,22 @@ async function addBulkSlots() {
     }
 
     try {
-        const res = await apiCall('POST', 'addBulkSlots', { body: { start_date: startDate, days_of_week: selectedDays, time, display, max, weeks_count: weeks } });
+        const res = await apiCall('POST', 'addBulkSlots', { 
+            body: { 
+                start_date: startDate, 
+                days_of_week: selectedDays, 
+                time, display, max, 
+                weeks_count: weeks,
+                description,
+                groups
+            } 
+        });
         showToast(res.message || 'Расписание успешно создано', 'success');
         document.querySelectorAll('.day-checkbox:checked').forEach(cb => cb.checked = false);
         document.getElementById('recur-time').value = '';
         document.getElementById('recur-display').value = '';
+        document.getElementById('recur-description').value = '';
+        resetGroupsSelector('groups-selector-bulk');
         loadSchedule();
     } catch (e) { showToast(e.message, 'error'); }
 }
@@ -370,16 +392,22 @@ async function addSlot() {
     const time = document.getElementById('new-slot-time').value;
     const display = document.getElementById('new-slot-display').value.trim();
     const max = parseInt(document.getElementById('new-slot-max').value);
+    const description = document.getElementById('new-slot-description').value.trim();
+    const groups = getSelectedGroups('groups-selector-single');
     
     if (!date || !time || !max) return showToast('Заполните дату, время и места', 'error');
     if (date < new Date().toISOString().split('T')[0]) return showToast('Дата не может быть в прошлом', 'error');
 
     try {
-        await apiCall('POST', 'addSlot', { body: { date, time, display, max } });
+        await apiCall('POST', 'addSlot', { 
+            body: { date, time, display, max, description, groups } 
+        });
         showToast('Слот успешно добавлен', 'success');
         document.getElementById('new-slot-date').value = '';
         document.getElementById('new-slot-time').value = '';
         document.getElementById('new-slot-display').value = '';
+        document.getElementById('new-slot-description').value = '';
+        resetGroupsSelector('groups-selector-single');
         loadSchedule();
     } catch (e) { showToast(e.message, 'error'); }
 }
@@ -440,4 +468,243 @@ function showToast(msg, type = 'success') {
     t.textContent = msg;
     t.className = `toast show ${type}`;
     setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+//ФУНКЦИИ УПРАВЛЕНИЯ ГРУППАМИ
+
+async function loadGroups() {
+    try {
+        const data = await apiCall('GET', 'groups');
+        const tbody = document.getElementById('groups-tbody');
+        if (!tbody) return;
+        
+        tbody.innerHTML = data.length === 0 
+            ? '<tr><td colspan="2" style="text-align:center; color: var(--text-muted); padding: 24px;">Список групп пуст. Добавьте первую группу.</td></tr>'
+            : data.map(g => `<tr>
+                <td data-label="Группа" style="font-weight:600;">${escapeHtml(g)}</td>
+                <td data-label="Действия"><button class="btn btn-danger btn-sm" data-action="delete-group" data-name="${escapeHtml(g)}">Удалить</button></td>
+            </tr>`).join('');
+        
+        // Обновляем селекторы групп в формах создания слотов
+        refreshGroupsSelectors();
+    } catch (e) { 
+        if (e.message !== 'Unauthorized') showToast(e.message, 'error'); 
+    }
+}
+
+async function addGroup() {
+    const input = document.getElementById('new-group-name');
+    const name = input.value.trim().toUpperCase();
+    
+    if (!name) return showToast('Введите название группы', 'error');
+    
+    try {
+        await apiCall('POST', 'addGroup', { body: { name } });
+        showToast(`Группа "${name}" успешно добавлена`, 'success');
+        input.value = '';
+        loadGroups();
+    } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteGroup(groupName) {
+    const confirmed = await showConfirm(
+        `Удалить группу "${groupName}"?\n\n` +
+        `Примечание: старые слоты, к которым была привязана эта группа, сохранят её в своём описании. ` +
+        `Новые слоты нельзя будет привязать к удалённой группе.`
+    );
+    if (!confirmed) return;
+    
+    try {
+        await apiCall('DELETE', 'deleteGroup', { params: { name: groupName } });
+        showToast(`Группа "${groupName}" удалена`, 'success');
+        loadGroups();
+    } catch (e) { await showAlert(e.message); }
+}
+
+// === СЕЛЕКТОР ГРУПП (MULTISELECT DROPDOWN) ===
+
+// Хранилище состояния селекторов (по их ID)
+const groupsSelectorsState = {};
+// Кэш списка групп с сервера
+let availableGroupsCache = [];
+
+async function refreshGroupsSelectors() {
+    try {
+        const data = await apiCall('GET', 'groups');
+        availableGroupsCache = data || [];
+        
+        // Перерисовываем оба селектора
+        Object.keys(groupsSelectorsState).forEach(id => {
+            renderGroupsSelector(id);
+        });
+    } catch (e) {
+        // Тихо игнорируем ошибку, чтобы не ломать UI
+        console.warn('Не удалось загрузить список групп:', e.message);
+    }
+}
+
+function initGroupsSelector(selectorId, mode) {
+    // Инициализируем состояние: по умолчанию выбрано "ВСЕ"
+    groupsSelectorsState[selectorId] = {
+        mode: mode,
+        selected: ['ВСЕ'],
+        isOpen: false
+    };
+    
+    const container = document.getElementById(selectorId);
+    if (!container) return;
+    
+    // Рендерим начальное состояние
+    renderGroupsSelector(selectorId);
+    
+    // Загружаем список групп при первой инициализации (если кэш пуст)
+    if (availableGroupsCache.length === 0) {
+        refreshGroupsSelectors();
+    }
+}
+
+function renderGroupsSelector(selectorId) {
+    const container = document.getElementById(selectorId);
+    if (!container) return;
+    
+    const state = groupsSelectorsState[selectorId];
+    if (!state) return;
+    
+    const isAllSelected = state.selected.includes('ВСЕ');
+    
+    // Очищаем контейнер
+    container.innerHTML = '';
+    
+    // 1. Область отображения (теги + клик для открытия)
+    const display = document.createElement('div');
+    display.className = 'groups-selector-display' + (state.isOpen ? ' open' : '');
+    
+    if (state.selected.length === 0) {
+        const placeholder = document.createElement('span');
+        placeholder.className = 'groups-selector-placeholder';
+        placeholder.textContent = 'Выберите группы...';
+        display.appendChild(placeholder);
+    } else {
+        state.selected.forEach(groupName => {
+            const tag = document.createElement('span');
+            tag.className = 'group-tag' + (groupName === 'ВСЕ' ? ' group-tag-all' : '');
+            tag.textContent = groupName;
+            
+            // Крестик для удаления (не для "ВСЕ" — его убираем кликом)
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'group-tag-remove';
+            removeBtn.innerHTML = '×';
+            removeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleGroupSelection(selectorId, groupName);
+            });
+            tag.appendChild(removeBtn);
+            
+            display.appendChild(tag);
+        });
+    }
+    
+    display.addEventListener('click', () => {
+        state.isOpen = !state.isOpen;
+        renderGroupsSelector(selectorId);
+    });
+    
+    container.appendChild(display);
+    
+    // 2. Выпадающий список (если открыт)
+    if (state.isOpen) {
+        const dropdown = document.createElement('div');
+        dropdown.className = 'groups-selector-dropdown open';
+        
+        // Опция "Все группы"
+        const allOption = document.createElement('label');
+        allOption.className = 'groups-selector-option is-all';
+        const allCheckbox = document.createElement('input');
+        allCheckbox.type = 'checkbox';
+        allCheckbox.checked = isAllSelected;
+        allCheckbox.addEventListener('change', () => {
+            toggleGroupSelection(selectorId, 'ВСЕ');
+        });
+        allOption.appendChild(allCheckbox);
+        allOption.appendChild(document.createTextNode('Все группы'));
+        dropdown.appendChild(allOption);
+        
+        // Список конкретных групп
+        if (availableGroupsCache.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'groups-selector-empty';
+            empty.textContent = 'Группы не созданы. Создайте их во вкладке "Филиал".';
+            dropdown.appendChild(empty);
+        } else {
+            availableGroupsCache.forEach(groupName => {
+                const option = document.createElement('label');
+                option.className = 'groups-selector-option';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.checked = state.selected.includes(groupName);
+                checkbox.addEventListener('change', () => {
+                    toggleGroupSelection(selectorId, groupName);
+                });
+                option.appendChild(checkbox);
+                option.appendChild(document.createTextNode(groupName));
+                dropdown.appendChild(option);
+            });
+        }
+        
+        container.appendChild(dropdown);
+        
+        // Закрытие при клике вне селектора
+        setTimeout(() => {
+            const closeHandler = (e) => {
+                if (!container.contains(e.target)) {
+                    state.isOpen = false;
+                    renderGroupsSelector(selectorId);
+                    document.removeEventListener('click', closeHandler);
+                }
+            };
+            document.addEventListener('click', closeHandler);
+        }, 0);
+    }
+}
+
+function toggleGroupSelection(selectorId, groupName) {
+    const state = groupsSelectorsState[selectorId];
+    if (!state) return;
+    
+    if (groupName === 'ВСЕ') {
+        // Если выбрали "ВСЕ" — сбрасываем всё остальное
+        state.selected = ['ВСЕ'];
+    } else {
+        // Убираем "ВСЕ", если выбираем конкретную группу
+        state.selected = state.selected.filter(g => g !== 'ВСЕ');
+        
+        // Переключаем выбранную группу
+        if (state.selected.includes(groupName)) {
+            state.selected = state.selected.filter(g => g !== groupName);
+        } else {
+            state.selected.push(groupName);
+        }
+        
+        // Если ничего не осталось — возвращаем "ВСЕ"
+        if (state.selected.length === 0) {
+            state.selected = ['ВСЕ'];
+        }
+    }
+    
+    renderGroupsSelector(selectorId);
+}
+
+function getSelectedGroups(selectorId) {
+    const state = groupsSelectorsState[selectorId];
+    if (!state) return ['ВСЕ'];
+    return state.selected.length === 0 ? ['ВСЕ'] : state.selected;
+}
+
+function resetGroupsSelector(selectorId) {
+    if (groupsSelectorsState[selectorId]) {
+        groupsSelectorsState[selectorId].selected = ['ВСЕ'];
+        groupsSelectorsState[selectorId].isOpen = false;
+        renderGroupsSelector(selectorId);
+    }
 }
