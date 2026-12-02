@@ -276,12 +276,12 @@ async function handleSubmit(e) {
     const childWords = childName.split(/\s+/).filter(w => w.length > 0);
     const parentWords = parentName.split(/\s+/).filter(w => w.length > 0);
     
-    if (childWords.length !== 3) {
-        showMessage('ФИ ребёнка должно состоять ровно из 2 слов (Фамилия Имя)', 'error');
+    if (childWords.length !== 2) {
+        showMessage('ФИ должно состоять ровно из 2 слов (Фамилия Имя)', 'error');
         return;
     }
-    if (parentWords.length !== 3) {
-        showMessage('ФИ родителя должно состоять ровно из 2 слов', 'error');
+    if (parentWords.length !== 2) {
+        showMessage('ФИ должно состоять ровно из 2 слов (Фамилия Имя)', 'error');
         return;
     }
 

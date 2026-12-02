@@ -381,6 +381,36 @@ tr:hover td {
 
 .modal-buttons .btn { min-width: 120px; }
 
+tr.slot-expired {
+    background-color: #fefce8 !important;
+}
+tr.slot-expired:hover td {
+    background-color: #fef9c3 !important;
+}
+tr.slot-expired td {
+    color: #713f12;
+}
+
+/* В списке записей (гармошка) */
+.slot-header.slot-header-expired {
+    background-color: #fefce8 !important;
+    border-bottom: 1px solid #fde047;
+}
+.slot-header.slot-header-expired:hover {
+    background-color: #fef9c3 !important;
+}
+.slot-header.slot-header-expired .slot-title,
+.slot-header.slot-header-expired .slot-meta {
+    color: #713f12;
+}
+.slot-header.slot-header-expired .expand-icon {
+    color: #ca8a04;
+}
+
+.slot-header.slot-header-expired.expanded {
+    background-color: #fef9c3 !important;
+}
+
 /* === АДАПТАЦИЯ ПОД ТЕЛЕФОН === */
 @media (max-width: 768px) {
     body { padding: 16px; }

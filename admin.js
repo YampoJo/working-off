@@ -5,6 +5,15 @@ function escapeHtml(v) {
     })[c]);
 }
 
+function isSlotExpired(dateStr, timeStr) {
+    if (!dateStr || !timeStr) return false;
+    // Создаем дату с учетом московского времени (+03:00)
+    const slotDate = new Date(`${dateStr}T${timeStr}:00+03:00`);
+    const now = new Date();
+    // Если с момента начала слота прошло более 2 часов (7 200 000 мс)
+    return (now - slotDate) > (2 * 60 * 60 * 1000);
+}
+
 // Глобальный делегированный обработчик для динамических кнопок (удаление и т.д.)
 document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-action]');
@@ -227,6 +236,9 @@ async function loadBookings() {
             const formattedDate = `${dateObj.getDate()} ${monthNames[dateObj.getMonth()]} (${days[dateObj.getDay()]})`;
             const slotName = (slot.display && slot.display !== "Отработка") ? slot.display : "Отработка";
 
+            const expired = isSlotExpired(slot.date, slot.time);
+            const headerClass = expired ? 'slot-header-expired' : '';
+
             const rows = slot.bookings.map(b => {
                 const dt = new Date(b.createdAt + '+03:00');
                 const createdAt = isNaN(dt) ? '—' : dt.toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -333,6 +345,9 @@ async function loadSchedule() {
             const isFull = s.booked >= s.max;
             const isDefault = !s.display || s.display === 'Отработка';
             const displayHtml = isDefault ? '<span style="color:var(--text-muted)">Отработка</span>' : escapeHtml(s.display);
+
+            const expired = isSlotExpired(s.date, s.time);
+            const rowClass = expired ? 'slot-expired' : '';
 
             return `<tr>
                 <td data-label="Дата" style="font-weight:600;">${escapeHtml(s.date)}</td>
