@@ -81,6 +81,7 @@ function updateSubmitButtonState() {
 els.form.addEventListener('submit', handleSubmit);
 
 async function loadSchedule() {
+    els.submitBtn.textContent = 'Записаться';
     showStep('dates');
     els.loading.classList.remove('hidden');
     els.datesGrid.classList.add('hidden');
