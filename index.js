@@ -99,31 +99,34 @@ async function loadSchedule() {
     }
 }
 
-function getDayOfWeek(dateStr) {
-    const days = ['ВС', 'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'];
-    const date = new Date(dateStr + 'T00:00:00');
-    return days[date.getDay()];
+function getDayOfWeekUTC(dateStr) {
+        const days = ['ВС', 'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'];
+        const date = parseDateUTC(dateStr);
+        return days[date.getUTCDay()];
 }
 
-function getWeekKey(dateStr) {
-    const date = new Date(dateStr + 'T00:00:00');
-    const janFirst = new Date(date.getFullYear(), 0, 1);
-    const daysSinceJanFirst = Math.floor((date - janFirst) / 86400000);
-    const weekNumber = Math.ceil((daysSinceJanFirst + janFirst.getDay() + 1) / 7);
-    return `${date.getFullYear()}-W${weekNumber.toString().padStart(2, '0')}`;
+function parseDateUTC(dateStr) {
+        const [year, month, day] = dateStr.split('-').map(Number);
+        return new Date(Date.UTC(year, month - 1, day));
 }
 
-function getWeekMonday(dateStr) {
-    const date = new Date(dateStr + 'T00:00:00');
-    const day = date.getDay();
-    const diff = day === 0 ? -6 : 1 - day;
-    const monday = new Date(date);
-    monday.setDate(date.getDate() + diff);
-    return monday;
+function getWeekMondayUTC(dateStr) {
+        const date = parseDateUTC(dateStr);
+        const dayOfWeek = date.getUTCDay(); // 0=Вс, 1=Пн, ..., 6=Сб
+        const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+        date.setUTCDate(date.getUTCDate() + diff);
+        return date;
 }
 
-function formatDateShort(date) {
-    return `${date.getDate()}.${(date.getMonth() + 1).toString().padStart(2, '0')}`;
+function formatDateUTC(date) {
+        const y = date.getUTCFullYear();
+        const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+        const d = String(date.getUTCDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+}
+    
+function formatDateShortUTC(date) {
+    return `${date.getUTCDate()}.${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
 function renderSlots(slots) {
@@ -140,32 +143,35 @@ function renderSlots(slots) {
     const dayNamesShort = ["ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ", "ВС"];
 
     const weeksMap = {};
-    slots.forEach(slot => {
-        const weekKey = getWeekKey(slot.date);
-        if (!weeksMap[weekKey]) {
-            weeksMap[weekKey] = { monday: getWeekMonday(slot.date), slots: [] };
-        }
-        weeksMap[weekKey].slots.push(slot);
-    });
-
+        slots.forEach(slot => {
+            const monday = getWeekMondayUTC(slot.date);
+            const weekKey = formatDateUTC(monday); // Уникальный ключ: "2027-01-04"
+            
+            if (!weeksMap[weekKey]) {
+                weeksMap[weekKey] = { monday: monday, slots: [] };
+            }
+            weeksMap[weekKey].slots.push(slot);
+        });
+        
     const sortedWeeks = Object.values(weeksMap).sort((a, b) => a.monday - b.monday);
 
-    sortedWeeks.forEach(week => {
+     sortedWeeks.forEach(week => {
         const wrapper = document.createElement('div');
         wrapper.className = 'calendar-wrapper';
 
         const monday = week.monday;
         const sunday = new Date(monday);
-        sunday.setDate(monday.getDate() + 6);
+        sunday.setUTCDate(monday.getUTCDate() + 6);
         
         const weekTitle = document.createElement('div');
         weekTitle.className = 'week-header';
-        weekTitle.textContent = `${formatDateShort(monday)} — ${formatDateShort(sunday)} ${monday.getFullYear()}`;
+        weekTitle.textContent = `${formatDateShortUTC(monday)} — ${formatDateShortUTC(sunday)} ${monday.getUTCFullYear()}`;
         wrapper.appendChild(weekTitle);
 
         const grid = document.createElement('div');
         grid.className = 'dates-grid';
 
+        // Заголовки дней недели
         dayNamesShort.forEach((name, idx) => {
             const dayHeader = document.createElement('div');
             dayHeader.className = 'day-name' + (idx >= 5 ? ' weekend' : '');
@@ -175,12 +181,19 @@ function renderSlots(slots) {
 
         const slotsByDay = {};
         week.slots.forEach(slot => {
-            const slotDate = new Date(slot.date + 'T00:00:00');
-            const dayOfWeek = slotDate.getDay();
-            const jsDayIdx = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+            const slotDate = parseDateUTC(slot.date);
+            const dayOfWeek = slotDate.getUTCDay();
+            const jsDayIdx = dayOfWeek === 0 ? 6 : dayOfWeek - 1; // 0=Пн, 6=Вс
+            
             if (!slotsByDay[jsDayIdx]) slotsByDay[jsDayIdx] = [];
             slotsByDay[jsDayIdx].push(slot);
         });
+
+        for (let i = 0; i < 7; i++) {
+            if (slotsByDay[i]) {
+                slotsByDay[i].sort((a, b) => a.time.localeCompare(b.time));
+            }
+        }
 
         for (let i = 0; i < 7; i++) {
             const cell = document.createElement('div');
@@ -214,9 +227,9 @@ function renderSlots(slots) {
 
                     if (!isFull) {
                         btn.addEventListener('click', () => {
-                            const dateObj = new Date(slot.date + 'T00:00:00');
-                            const dayName = getDayOfWeek(slot.date);
-                            const datetimeStr = `${dateObj.getDate()} ${monthNames[dateObj.getMonth()]} (${dayName}), ${slot.time}`;
+                            const dateObj = parseDateUTC(slot.date);
+                            const dayName = getDayOfWeekUTC(slot.date);
+                            const datetimeStr = `${dateObj.getUTCDate()} ${monthNames[dateObj.getUTCMonth()]} (${dayName}), ${slot.time}`;
                             selectSlot(slot, btn, datetimeStr, slotName);
                         });
                     }
@@ -296,6 +309,7 @@ async function handleSubmit(e) {
 
     const payload = {
         date: selectedSlot.date,
+        time: selectedSlot.time,
         childName: childName,
         parentName: parentName,
         phone: phone,
