@@ -155,7 +155,7 @@ function renderSlots(slots) {
         
     const sortedWeeks = Object.values(weeksMap).sort((a, b) => a.monday - b.monday);
 
-     sortedWeeks.forEach(week => {
+    sortedWeeks.forEach(week => {
         const wrapper = document.createElement('div');
         wrapper.className = 'calendar-wrapper';
 
@@ -163,21 +163,33 @@ function renderSlots(slots) {
         const sunday = new Date(monday);
         sunday.setUTCDate(monday.getUTCDate() + 6);
         
+        // Заголовок недели: "Неделя: 7.12 — 13.12 (2026)"
         const weekTitle = document.createElement('div');
         weekTitle.className = 'week-header';
-        weekTitle.textContent = `${formatDateShortUTC(monday)} — ${formatDateShortUTC(sunday)} ${monday.getUTCFullYear()}`;
+        weekTitle.textContent = `Неделя: ${formatDateShortUTC(monday)} — ${formatDateShortUTC(sunday)} (${monday.getUTCFullYear()})`;
         wrapper.appendChild(weekTitle);
 
         const grid = document.createElement('div');
         grid.className = 'dates-grid';
 
-        // Заголовки дней недели
+        // Создаем массив дат для текущей недели (ПН-ВС)
+        const weekDates = [];
+        for (let i = 0; i < 7; i++) {
+            const date = new Date(monday);
+            date.setUTCDate(monday.getUTCDate() + i);
+            weekDates.push(date);
+        }
+
+        // Заголовки дней недели с датами: "ПН(7.12)"
         dayNamesShort.forEach((name, idx) => {
             const dayHeader = document.createElement('div');
             dayHeader.className = 'day-name' + (idx >= 5 ? ' weekend' : '');
-            dayHeader.textContent = name;
+            const dateNum = weekDates[idx].getUTCDate();
+            const dateMonth = weekDates[idx].getUTCMonth() + 1;
+            dayHeader.innerHTML = `${name}<br><span class="day-date">${dateNum}.${dateMonth}</span>`;
             grid.appendChild(dayHeader);
         });
+
 
         const slotsByDay = {};
         week.slots.forEach(slot => {
