@@ -5,14 +5,18 @@ function escapeHtml(v) {
     })[c]);
 }
 
-function isSlotExpired(dateStr, timeStr) {
-    if (!dateStr || !timeStr) return false;
-    // Создаем дату с учетом московского времени (+03:00)
-    const slotDate = new Date(`${dateStr}T${timeStr}:00+03:00`);
-    const now = new Date();
-    // Если с момента начала слота прошло более 2 часов (7 200 000 мс)
-    return (now - slotDate) > (2 * 60 * 60 * 1000);
-}
+    function isSlotInArchive(dateStr, timeStr) {
+        if (!dateStr || !timeStr) return false;
+        // Создаем дату с учетом московского времени (+03:00)
+        const slotDate = new Date(`${dateStr}T${timeStr}:00+03:00`);
+        const now = new Date();
+        const diffMs = now - slotDate; // Разница в миллисекундах
+        
+        // Слот в "архивной зоне", если:
+        // 1. Он уже начался (diffMs >= 0)
+        // 2. Но ещё не прошло 2 часа (diffMs < 7 200 000 мс)
+        return diffMs >= 0 && diffMs < (2 * 60 * 60 * 1000);
+    }
 
 // Глобальный делегированный обработчик для динамических кнопок (удаление и т.д.)
 document.addEventListener('click', (e) => {
@@ -236,8 +240,8 @@ async function loadBookings() {
             const formattedDate = `${dateObj.getDate()} ${monthNames[dateObj.getMonth()]} (${days[dateObj.getDay()]})`;
             const slotName = (slot.display && slot.display !== "Отработка") ? slot.display : "Отработка";
 
-            const expired = isSlotExpired(slot.date, slot.time);
-            const headerClass = expired ? 'slot-header-expired' : '';
+            const inArchive = isSlotInArchive(slot.date, slot.time);
+            const headerClass = inArchive ? 'slot-header-expired' : '';
 
             const rows = slot.bookings.map(b => {
                 const dt = new Date(b.createdAt + '+03:00');
@@ -346,8 +350,8 @@ async function loadSchedule() {
             const isDefault = !s.display || s.display === 'Отработка';
             const displayHtml = isDefault ? '<span style="color:var(--text-muted)">Отработка</span>' : escapeHtml(s.display);
 
-            const expired = isSlotExpired(s.date, s.time);
-            const rowClass = expired ? 'slot-expired' : '';
+            const inArchive = isSlotInArchive(s.date, s.time);
+            const rowClass = inArchive ? 'slot-expired' : '';
 
             return `<tr>
                 <td data-label="Дата" style="font-weight:600;">${escapeHtml(s.date)}</td>
