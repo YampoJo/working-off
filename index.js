@@ -277,11 +277,11 @@ async function handleSubmit(e) {
     const parentWords = parentName.split(/\s+/).filter(w => w.length > 0);
     
     if (childWords.length !== 3) {
-        showMessage('ФИО ребёнка должно состоять ровно из 3 слов (Фамилия Имя Отчество)', 'error');
+        showMessage('ФИ ребёнка должно состоять ровно из 2 слов (Фамилия Имя)', 'error');
         return;
     }
     if (parentWords.length !== 3) {
-        showMessage('ФИО родителя должно состоять ровно из 3 слов', 'error');
+        showMessage('ФИ родителя должно состоять ровно из 2 слов', 'error');
         return;
     }
 
