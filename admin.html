@@ -65,7 +65,7 @@
                 <div style="margin-bottom: 20px;">
                     <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; color: var(--heading);">
                         <input type="checkbox" id="toggle-recurring" style="width: 20px; height: 20px; accent-color: var(--primary);">
-                        Создать расписание на несколько недель (пакетно)
+                        Создать расписание на несколько недель
                     </label>
                 </div>
 
@@ -80,7 +80,7 @@
                             <input type="time" id="new-slot-time">
                         </div>
                         <div class="form-group" style="flex: 1; min-width: 140px;">
-                            <label>Доп. текст</label>
+                            <label>Название</label>
                             <input type="text" id="new-slot-display" placeholder="Пустое поле = 'Отработка'">
                         </div>
                         <div class="form-group" style="max-width: 90px;">
@@ -90,7 +90,7 @@
                     </div>
                     <div class="form-group" style="margin-bottom: 12px;">
                         <label>Описание отработки <span style="color: var(--text-muted); font-weight: 400;">(необязательно, до 1000 символов)</span></label>
-                        <textarea id="new-slot-description" rows="3" maxlength="1000" placeholder="Например: Разбор контрольной работы по теме 'Производная'. Принести тетради и калькулятор." style="width: 100%; padding: 12px 16px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 1rem; font-family: inherit; resize: vertical; outline: none; transition: all 0.2s; background: #ffffff;"></textarea>
+                        <textarea id="new-slot-description" rows="3" maxlength="1000" placeholder="Например: Выполнение ДЗ, повторение тем..." style="width: 100%; padding: 12px 16px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 1rem; font-family: inherit; resize: vertical; outline: none; transition: all 0.2s; background: #ffffff;"></textarea>
                     </div>
                     <div class="form-group" style="margin-bottom: 0;">
                         <label>Для каких групп подходит</label>
@@ -99,14 +99,14 @@
                     <button id="btn-add-slot" class="btn btn-primary" style="height: 48px; width: auto; min-width: 140px; margin-top: 12px; align-self: flex-start;">Добавить</button>
                 </div>
 
-                                <div id="recurring-slot-form" class="recurring-panel">
+                <div id="recurring-slot-form" class="recurring-panel">
                     <div class="inline-form" style="margin-bottom: 16px;">
                         <div class="form-group">
-                            <label>Начать с недели, содержащей дату:</label>
+                            <label>Начать с недели, содержащей дату</label>
                             <input type="date" id="recur-start-date">
                         </div>
                         <div class="form-group" style="max-width: 130px;">
-                            <label>Кол-во недель:</label>
+                            <label>Кол-во недель</label>
                             <input type="number" id="recur-weeks" value="4" min="1" max="52">
                         </div>
                     </div>
@@ -124,15 +124,15 @@
 
                     <div class="inline-form" style="margin-bottom: 16px;">
                         <div class="form-group" style="max-width: 130px;">
-                            <label>Время для всех:</label>
+                            <label>Время для всех</label>
                             <input type="time" id="recur-time">
                         </div>
                         <div class="form-group" style="flex: 1;">
-                            <label>Доп. текст (общий):</label>
+                            <label>Название</label>
                             <input type="text" id="recur-display" placeholder="Пустое поле = 'Отработка'">
                         </div>
                         <div class="form-group" style="max-width: 90px;">
-                            <label>Мест:</label>
+                            <label>Мест</label>
                             <input type="number" id="recur-max" value="7" min="1">
                         </div>
                     </div>
@@ -167,7 +167,7 @@
                         <input type="text" id="new-admin-login" required>
                     </div>
                     <div class="form-group">
-                        <label>Пароль (от 8 символов)</label>
+                        <label>Пароль (8 символов)</label>
                         <input type="password" id="new-admin-pass" required>
                     </div>
                     <button id="btn-create-admin" class="btn btn-primary" style="height: 48px; width: auto; min-width: 140px;">Создать</button>
@@ -182,12 +182,11 @@
                 </div>
             </div>
 
-                        <!-- === НОВЫЙ БЛОК: УПРАВЛЕНИЕ ГРУППАМИ === -->
             <div id="view-groups" class="card hidden">
                 <h3>Управление группами филиала</h3>
                 <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">
                     Группы используются для привязки отработок к конкретным учебным группам. 
-                    Название: 1-5 символов (например, С2611, П302А).
+                    Название: 1-5 символов.
                 </p>
                 <div class="inline-form" style="margin-bottom: 24px; padding: 20px; background: var(--bg); border-radius: 12px; border: 1px solid var(--border);">
                     <div class="form-group">
