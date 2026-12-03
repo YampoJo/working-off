@@ -280,13 +280,21 @@ async function loadBookings() {
 
             const rows = slot.bookings.map(b => {
                 const dt = new Date(b.createdAt + '+03:00');
-                const createdAt = isNaN(dt) ? '—' : dt.toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+                const createdAt = isNaN(dt) ? '—' : dt.toLocaleString('ru-RU', {
+                    timeZone: 'Europe/Moscow', day: '2-digit', month: '2-digit',
+                    year: 'numeric', hour: '2-digit', minute: '2-digit'
+                });
+                
+                const actionsCell = userRole === 'teacher' 
+                    ? '<td data-label="Действия" style="color: var(--text-muted);">—</td>'
+                    : `<td data-label="Действия"><button class="btn btn-danger btn-sm" data-action="delete-booking" data-id="${escapeHtml(b.id)}">Отменить</button></td>`;
+                
                 return `<tr>
                     <td data-label="Ребёнок" style="font-weight:600;">${escapeHtml(b.childName)}</td>
                     <td data-label="Родитель">${escapeHtml(b.parentName)}</td>
                     <td data-label="Телефон"><a href="https://web.max.ru/" target="_blank" rel="noopener noreferrer" style="color: var(--primary); text-decoration: none; font-weight: 600;">${escapeHtml(b.phone)}</a></td>
                     <td data-label="Записан" style="color: var(--text-muted); font-size: 0.85rem;">${escapeHtml(createdAt)}</td>
-                    <td data-label="Действия"><button class="btn btn-danger btn-sm" data-action="delete-booking" data-id="${escapeHtml(b.id)}">Отменить</button></td>
+                    ${actionsCell}
                 </tr>`;
             }).join('');
 
@@ -304,7 +312,7 @@ async function loadBookings() {
                 <div class="slot-content">
                     <div class="table-container">
                         <table>
-                            <thead><tr><th>Ребёнок</th><th>Родитель</th><th>Телефон</th><th>Время записи</th><th style="width:100px;">Действия</th></tr></thead>
+                            <thead><tr><th>Ребёнок</th><th>Родитель</th><th>Телефон</th><th>Время записи</th>${userRole === 'teacher' ? '<th>Действия</th>' : '<th style="width:100px;">Действия</th>'}</tr></thead>
                             <tbody>${rows}</tbody>
                         </table>
                     </div>
@@ -392,6 +400,23 @@ async function loadSchedule() {
     try {
         const data = await apiCall('GET', 'adminSchedule');
         const tbody = document.getElementById('schedule-tbody');
+        const thead = document.getElementById('schedule-thead');
+
+        const isTeacher = userRole === 'teacher';
+        
+        const selectAllContainer = document.querySelector('#view-schedule .table-container > div');
+        if (selectAllContainer) {
+            selectAllContainer.style.display = isTeacher ? 'none' : 'flex';
+        }
+
+        thead.innerHTML = `<tr>
+            ${isTeacher ? '' : '<th style="width: 40px;"></th>'}
+            <th>Дата</th>
+            <th>Время</th>
+            <th>Текст</th>
+            <th>Записано</th>
+            <th style="width: 120px;">Действия</th>
+        </tr>`;
 
         tbody.innerHTML = data.map(s => {
             const isFull = s.booked >= s.max;
@@ -402,26 +427,35 @@ async function loadSchedule() {
 
             const expired = isSlotInArchive(s.date, s.time);
             const rowClass = expired ? 'slot-expired' : '';
-            const slotKey = `${s.date}|${s.time}`;
-            const isChecked = selectedSlots.has(slotKey) ? 'checked' : '';
+            
+            // Чекбокс только для не-преподавателей
+            const checkboxCell = isTeacher 
+                ? ''
+                : `<td><input type="checkbox" class="slot-checkbox" data-date="${escapeHtml(s.date)}" data-time="${escapeHtml(s.time)}" style="width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer;"></td>`;
+            
+            // Кнопка удаления только для не-преподавателей
+            const actionsCell = isTeacher
+                ? '<td data-label="Действия" style="color: var(--text-muted);">—</td>'
+                : `<td data-label="Действия"><button class="btn btn-danger btn-sm" data-action="delete-slot" data-date="${escapeHtml(s.date)}" data-time="${escapeHtml(s.time)}" data-booked="${Number(s.booked)}">Удалить</button></td>`;
 
             return `<tr class="${rowClass}">
-                <td><input type="checkbox" class="slot-checkbox" data-date="${escapeHtml(s.date)}" data-time="${escapeHtml(s.time)}" ${isChecked} style="width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer;"></td>
+                ${checkboxCell}
                 <td data-label="Дата" style="font-weight:600;">${escapeHtml(s.date)}</td>
                 <td data-label="Время">${escapeHtml(s.time || '—')}</td>
                 <td data-label="Текст">${displayHtml}</td>
                 <td data-label="Записано"><span class="slot-badge ${isFull ? 'full' : 'free'}">${Number(s.booked)} / ${Number(s.max)}</span></td>
-                <td data-label="Действия"><button class="btn btn-danger btn-sm" data-action="delete-slot"
-                    data-date="${escapeHtml(s.date)}" data-time="${escapeHtml(s.time)}" data-booked="${Number(s.booked)}">Удалить</button></td>
+                ${actionsCell}
             </tr>`;
         }).join('');
         
-        // Добавляем обработчики для чекбоксов
-        document.querySelectorAll('.slot-checkbox').forEach(cb => {
-            cb.addEventListener('change', (e) => {
-                toggleSlotSelection(e.target.dataset.date, e.target.dataset.time, e.target);
+        // Добавляем обработчики для чекбоксов (только если они есть)
+        if (!isTeacher) {
+            document.querySelectorAll('.slot-checkbox').forEach(cb => {
+                cb.addEventListener('change', (e) => {
+                    toggleSlotSelection(e.target.dataset.date, e.target.dataset.time, e.target);
+                });
             });
-        });
+        }
     } catch (e) { showToast('Ошибка загрузки расписания', 'error'); }
 }
 
