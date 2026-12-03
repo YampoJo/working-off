@@ -35,6 +35,8 @@ const API_URL = 'https://functions.yandexcloud.net/d4e1m42j6h2ei9q4c1gj';
 let authToken = localStorage.getItem('makeup_admin_token');
 let userRole = localStorage.getItem('makeup_admin_role');
 
+
+
 document.addEventListener('DOMContentLoaded', () => {
     if (typeof window.CaptchaManager !== 'undefined') {
         window.CaptchaManager.render('captcha-wrapper');
@@ -72,6 +74,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     initGroupsSelector('groups-selector-single', 'single');
     initGroupsSelector('groups-selector-bulk', 'bulk');
+
+    const selectAllCheckbox = document.getElementById('select-all-slots');
+    if (selectAllCheckbox) selectAllCheckbox.addEventListener('change', (e) => toggleSelectAll(e.target));
+    
+    const btnDeleteSelected = document.getElementById('btn-delete-selected');
+    if (btnDeleteSelected) btnDeleteSelected.addEventListener('click', deleteSelectedSlots);
 });
 
 document.getElementById('login-form').addEventListener('submit', async (e) => {
@@ -119,9 +127,20 @@ function showLogin() {
 function showDashboard() {
     document.getElementById('login-screen').classList.add('hidden');
     document.getElementById('dashboard-screen').classList.remove('hidden');
-    document.getElementById('user-role-display').textContent = `Роль: ${userRole === 'master' ? 'Директор' : 'МУП'}`;
-    if (userRole === 'master') document.getElementById('tab-admins').classList.remove('hidden');
-    if (userRole === 'master') document.getElementById('tab-groups').classList.remove('hidden');
+    
+    const roleText = userRole === 'master' ? 'Директор' : (userRole === 'teacher' ? 'Преподаватель' : 'МУП');
+    document.getElementById('user-role-display').textContent = `Роль: ${roleText}`;
+    
+    if (userRole === 'master') {
+        document.getElementById('tab-admins').classList.remove('hidden');
+        document.getElementById('tab-groups').classList.remove('hidden');
+    }
+    
+    if (userRole === 'teacher') {
+        document.getElementById('tab-admins').classList.add('hidden');
+        document.getElementById('tab-groups').classList.add('hidden');
+    }
+    
     loadBookings();
 }
 
@@ -377,19 +396,32 @@ async function loadSchedule() {
         tbody.innerHTML = data.map(s => {
             const isFull = s.booked >= s.max;
             const isDefault = !s.display || s.display === 'Отработка';
-            const displayHtml = isDefault ? '<span style="color:var(--text-muted)">Отработка</span>' : escapeHtml(s.display);
+            const displayHtml = isDefault
+                ? '<span style="color:var(--text-muted)">Отработка</span>'
+                : escapeHtml(s.display);
 
-            const inArchive = isSlotInArchive(s.date, s.time);
-            const rowClass = inArchive ? 'slot-expired' : '';
+            const expired = isSlotInArchive(s.date, s.time);
+            const rowClass = expired ? 'slot-expired' : '';
+            const slotKey = `${s.date}|${s.time}`;
+            const isChecked = selectedSlots.has(slotKey) ? 'checked' : '';
 
             return `<tr class="${rowClass}">
+                <td><input type="checkbox" class="slot-checkbox" data-date="${escapeHtml(s.date)}" data-time="${escapeHtml(s.time)}" ${isChecked} style="width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer;"></td>
                 <td data-label="Дата" style="font-weight:600;">${escapeHtml(s.date)}</td>
                 <td data-label="Время">${escapeHtml(s.time || '—')}</td>
                 <td data-label="Текст">${displayHtml}</td>
                 <td data-label="Записано"><span class="slot-badge ${isFull ? 'full' : 'free'}">${Number(s.booked)} / ${Number(s.max)}</span></td>
-                <td data-label="Действия"><button class="btn btn-danger btn-sm" data-action="delete-slot" data-date="${escapeHtml(s.date)}" data-time="${escapeHtml(s.time)}" data-booked="${Number(s.booked)}">Удалить</button></td>
+                <td data-label="Действия"><button class="btn btn-danger btn-sm" data-action="delete-slot"
+                    data-date="${escapeHtml(s.date)}" data-time="${escapeHtml(s.time)}" data-booked="${Number(s.booked)}">Удалить</button></td>
             </tr>`;
         }).join('');
+        
+        // Добавляем обработчики для чекбоксов
+        document.querySelectorAll('.slot-checkbox').forEach(cb => {
+            cb.addEventListener('change', (e) => {
+                toggleSlotSelection(e.target.dataset.date, e.target.dataset.time, e.target);
+            });
+        });
     } catch (e) { showToast('Ошибка загрузки расписания', 'error'); }
 }
 
@@ -438,23 +470,34 @@ async function loadAdmins() {
     try {
         const data = await apiCall('GET', 'admins');
         const tbody = document.getElementById('admins-tbody');
-        tbody.innerHTML = data.map(a => `<tr>
-            <td data-label="Логин" style="font-weight:600;">${escapeHtml(a.login)}</td>
-            <td data-label="Действия"><button class="btn btn-danger btn-sm" data-action="delete-admin" data-login="${escapeHtml(a.login)}">Удалить</button></td>
-        </tr>`).join('');
+        tbody.innerHTML = data.map(a => {
+            const roleName = a.role === 'teacher' ? 'Преподаватель' : 'МУП';
+            const roleBadge = a.role === 'teacher' 
+                ? '<span style="background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 600;">Преподаватель</span>'
+                : '<span style="background: var(--primary-light); color: var(--primary); padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 600;">МУП</span>';
+            return `<tr>
+                <td data-label="Логин" style="font-weight:600;">${escapeHtml(a.login)}</td>
+                <td data-label="Роль">${roleBadge}</td>
+                <td data-label="Действия"><button class="btn btn-danger btn-sm" data-action="delete-admin" data-login="${escapeHtml(a.login)}">Удалить</button></td>
+            </tr>`;
+        }).join('');
     } catch (e) { if (e.message !== 'Unauthorized') showToast(e.message, 'error'); }
 }
 
 async function createAdmin() {
     const login = document.getElementById('new-admin-login').value.trim();
     const password = document.getElementById('new-admin-pass').value;
-    if (!login || password.length < 4) return showToast('Логин и пароль (мин. 4 символа) обязательны', 'error');
+    const role = document.getElementById('new-admin-role').value;
+    
+    if (!login || password.length < 8) return showToast('Логин и пароль (мин. 8 символов) обязательны', 'error');
     
     try {
-        await apiCall('POST', 'createAdmin', { body: { login, password } });
-        showToast('Администратор успешно создан', 'success');
+        await apiCall('POST', 'createAdmin', { body: { login, password, role } });
+        const roleName = role === 'teacher' ? 'Преподаватель' : 'МУП';
+        showToast(`${roleName} "${login}" успешно создан`, 'success');
         document.getElementById('new-admin-login').value = '';
         document.getElementById('new-admin-pass').value = '';
+        document.getElementById('new-admin-role').value = 'admin';
         loadAdmins();
     } catch (e) { showToast(e.message, 'error'); }
 }
@@ -714,3 +757,61 @@ function resetGroupsSelector(selectorId) {
         renderGroupsSelector(selectorId);
     }
 }
+
+// === МАССОВОЕ УДАЛЕНИЕ СЛОТОВ ===
+
+const selectedSlots = new Set();
+
+function updateBulkDeleteUI() {
+    const btn = document.getElementById('btn-delete-selected');
+    const count = document.getElementById('selected-count');
+    if (btn && count) {
+        count.textContent = selectedSlots.size;
+        btn.style.display = selectedSlots.size > 0 ? 'inline-block' : 'none';
+    }
+}
+
+function toggleSlotSelection(date, time, checkbox) {
+    const key = `${date}|${time}`;
+    if (checkbox.checked) {
+        selectedSlots.add(key);
+    } else {
+        selectedSlots.delete(key);
+    }
+    updateBulkDeleteUI();
+}
+
+function toggleSelectAll(checkbox) {
+    const checkboxes = document.querySelectorAll('.slot-checkbox');
+    checkboxes.forEach(cb => {
+        cb.checked = checkbox.checked;
+        const date = cb.dataset.date;
+        const time = cb.dataset.time;
+        toggleSlotSelection(date, time, cb);
+    });
+}
+
+async function deleteSelectedSlots() {
+    if (selectedSlots.size === 0) return;
+    
+    const confirmed = await showConfirm(
+        `Удалить выбранные слоты (${selectedSlots.size} шт.)?\n\n` +
+        `Все записи на эти слоты будут аннулированы.`
+    );
+    if (!confirmed) return;
+    
+    const slots = Array.from(selectedSlots).map(key => {
+        const [date, time] = key.split('|');
+        return { date, time };
+    });
+    
+    try {
+        const res = await apiCall('DELETE', 'deleteSlotsBulk', { body: { slots } });
+        showToast(`Удалено слотов: ${res.deleted}`, 'success');
+        selectedSlots.clear();
+        document.getElementById('select-all-slots').checked = false;
+        updateBulkDeleteUI();
+        loadSchedule();
+    } catch (e) { await showAlert(e.message); }
+}
+
