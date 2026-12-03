@@ -461,7 +461,7 @@ input::placeholder { color: #94a3b8; }
 .slot-groups {
     margin-bottom: 12px;
     padding: 12px;
-    background: rgba(0, 196, 140, 0.05);
+    background: var(--bg-alt);
     border-radius: 10px;
     border: 1px solid rgba(0, 196, 140, 0.2);
 }
@@ -484,7 +484,7 @@ input::placeholder { color: #94a3b8; }
 .slot-group-tag {
     display: inline-block;
     padding: 6px 14px;
-    background: var(--bg-alt);
+    background: var(--primary);
     color: var(--heading);
     border-radius: 20px;
     font-size: 0.85rem;
