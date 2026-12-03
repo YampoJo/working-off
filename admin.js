@@ -141,6 +141,12 @@ function showDashboard() {
         document.getElementById('tab-groups').classList.add('hidden');
     }
     applyTeacherRestrictions();
+    
+    if (userRole !== 'teacher') {
+        initGroupsSelector('groups-selector-single', 'single');
+        initGroupsSelector('groups-selector-bulk', 'bulk');
+    }
+
     loadBookings();
 }
 
