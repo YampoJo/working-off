@@ -354,9 +354,46 @@ h1 {
 }
 
 #step-form, #step-success {
-    max-width: 560px;
+    max-width: 1000px; /* Увеличили с 560px до 1000px для десктопа */
     margin-left: auto;
     margin-right: auto;
+}
+
+.form-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.form-info-panel {
+    flex: 0 0 auto;
+}
+
+.form-input-panel {
+    flex: 1;
+}
+
+@media (min-width: 900px) {
+    .form-layout {
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 32px;
+    }
+    
+    .form-info-panel {
+        flex: 0 0 380px;
+        position: sticky;
+        top: 20px;
+    }
+    
+    .form-input-panel {
+        flex: 1;
+        min-width: 0;
+    }
+    
+    .selected-date-display {
+        margin-bottom: 0;
+    }
 }
 
 .form-group { margin-bottom: 20px; }
@@ -447,13 +484,13 @@ input::placeholder { color: #94a3b8; }
 .slot-group-tag {
     display: inline-block;
     padding: 6px 14px;
-    background: var(--primary-light);
-    color: var(--primary);
+    background: var(--bg-alt);
+    color: var(--heading);
     border-radius: 20px;
     font-size: 0.85rem;
     font-weight: 700;
     white-space: nowrap;
-    border: 1.5px solid var(--primary);
+    border: 1.5px solid var(--border);
 }
 
 .slot-group-tag-all {

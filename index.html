@@ -53,43 +53,49 @@
             <div id="load-error" class="message error hidden"></div>
         </div>
 
-        <div id="step-form" class="card hidden">
-            <div class="selected-date-display" id="selected-date-text"></div>
-            
-            <form id="booking-form">
-                <div class="form-group">
-                    <label for="child-name">ФИ ребёнка *</label>
-                    <input type="text" id="child-name" required placeholder="Иванов Иван">
+                <div id="step-form" class="card hidden">
+            <div class="form-layout">
+                <!-- Левая часть: информация о слоте -->
+                <div class="form-info-panel">
+                    <div class="selected-date-display" id="selected-date-text"></div>
                 </div>
                 
-                <div class="form-group">
-                    <label for="parent-name">ФИ родителя *</label>
-                    <input type="text" id="parent-name" required placeholder="Иванова Мария">
+                <!-- Правая часть: форма записи -->
+                <div class="form-input-panel">
+                    <form id="booking-form">
+                        <div class="form-group">
+                            <label for="child-name">ФИО ребёнка *</label>
+                            <input type="text" id="child-name" required placeholder="Иванов Иван">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="parent-name">ФИО родителя *</label>
+                            <input type="text" id="parent-name" required placeholder="Иванова Мария">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="phone">Номер телефона родителя *</label>
+                            <input type="tel" id="phone" required placeholder="+7 (999) 123-45-67">
+                        </div>
+
+                        <div class="pdn-checkbox">
+                            <input type="checkbox" id="pdn-agree" required>
+                            <label for="pdn-agree">
+                                Я даю Согласие на обработку персональных данных моих и моего несовершеннолетнего ребёнка и подтверждаю, что ознакомлен(а) с  
+                                <a href="https://yampojo.github.io/working-off/policy.html" target="_blank">Политикой обработки персональных данных.</a>
+                            </label>
+                        </div>
+
+                        <div id="captcha-wrapper" style="margin-bottom: 20px; min-height: 0; transition: min-height 0.2s;"></div>
+
+                        <input type="text" id="honeypot-field" name="website_check" style="display: none !important;" tabindex="-1" autocomplete="off">
+                        <button type="submit" class="submit-btn" id="submit-btn" disabled>Записаться</button>
+                    </form>
+                    
+                    <a class="back-link" id="back-to-dates">← Вернуться к выбору даты</a>
+                    <div id="form-message" class="message hidden"></div>
                 </div>
-                
-                <div class="form-group">
-                    <label for="phone">Номер телефона родителя *</label>
-                    <input type="tel" id="phone" required placeholder="+7 (999) 123-45-67">
-                </div>
-
-                <div class="pdn-checkbox">
-                    <input type="checkbox" id="pdn-agree" required>
-                    <label for="pdn-agree">
-                        Я даю Согласие на обработку персональных данных моих и моего несовершеннолетнего ребёнка и подтверждаю, что ознакомлен(а) с  
-                        <a href="https://yampojo.github.io/working-off/policy.html" target="_blank">Политикой обработки персональных данных.</a>
-                    </label>
-                </div>
-
-                
-
-                <div id="captcha-wrapper" style="margin-bottom: 20px; min-height: 0; transition: min-height 0.2s;"></div>
-
-                <input type="text" id="honeypot-field" name="website_check" style="display: none !important;" tabindex="-1" autocomplete="off">
-                <button type="submit" class="submit-btn" id="submit-btn" disabled>Записаться</button>
-            </form>
-            
-            <a class="back-link" id="back-to-dates">← Вернуться к выбору даты</a>
-            <div id="form-message" class="message hidden"></div>
+            </div>
         </div>
 
         <div id="step-success" class="card hidden">
