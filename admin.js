@@ -140,7 +140,7 @@ function showDashboard() {
         document.getElementById('tab-admins').classList.add('hidden');
         document.getElementById('tab-groups').classList.add('hidden');
     }
-    
+    applyTeacherRestrictions();
     loadBookings();
 }
 
@@ -849,3 +849,17 @@ async function deleteSelectedSlots() {
     } catch (e) { await showAlert(e.message); }
 }
 
+function applyTeacherRestrictions() {
+    const isTeacher = userRole === 'teacher';
+    
+    const singleSlotForm = document.getElementById('single-slot-form');
+    if (singleSlotForm) singleSlotForm.style.display = isTeacher ? 'none' : 'flex';
+    
+    const toggleRecurring = document.getElementById('toggle-recurring');
+    const recurringForm = document.getElementById('recurring-slot-form');
+    if (toggleRecurring) toggleRecurring.parentElement.style.display = isTeacher ? 'none' : 'block';
+    if (recurringForm) recurringForm.style.display = isTeacher ? 'none' : 'block';
+    
+    const btnRefresh = document.getElementById('btn-refresh-bookings');
+    if (btnRefresh) btnRefresh.style.display = isTeacher ? 'none' : 'inline-block';
+}
