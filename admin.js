@@ -141,7 +141,7 @@ function showDashboard() {
         document.getElementById('tab-groups').classList.add('hidden');
     }
     applyTeacherRestrictions();
-    
+
     if (userRole !== 'teacher') {
         initGroupsSelector('groups-selector-single', 'single');
         initGroupsSelector('groups-selector-bulk', 'bulk');
@@ -238,7 +238,7 @@ async function apiCall(method, action, { params = {}, body = null } = {}) {
     if (res.status === 401) {
         showToast('Сессия истекла. Выполните вход заново.', 'error');
         logout();
-        throw new Error('Не авторизован');
+        throw new Error('Unauthorized');
     }
     if (!res.ok) throw new Error(data.error || `Ошибка ${res.status}`);
     return data;
@@ -326,7 +326,7 @@ async function loadBookings() {
             `;
             container.appendChild(slotDiv);
         });
-    } catch (e) { if (e.message !== 'Не авторизован') showToast(e.message, 'error'); }
+    } catch (e) { if (e.message !== 'Unauthorized') showToast(e.message, 'error'); }
 }
 
 function toggleSlot(headerElement) {
@@ -527,7 +527,7 @@ async function loadAdmins() {
                 <td data-label="Действия"><button class="btn btn-danger btn-sm" data-action="delete-admin" data-login="${escapeHtml(a.login)}">Удалить</button></td>
             </tr>`;
         }).join('');
-    } catch (e) { if (e.message !== 'Не авторизован') showToast(e.message, 'error'); }
+    } catch (e) { if (e.message !== 'Unauthorized') showToast(e.message, 'error'); }
 }
 
 async function createAdmin() {
@@ -583,7 +583,7 @@ async function loadGroups() {
         // Обновляем селекторы групп в формах создания слотов
         refreshGroupsSelectors();
     } catch (e) { 
-        if (e.message !== 'Не авторизован') showToast(e.message, 'error'); 
+        if (e.message !== 'Unauthorized') showToast(e.message, 'error'); 
     }
 }
 
