@@ -419,3 +419,84 @@ input::placeholder { color: #94a3b8; }
     .week-header { font-size: 0.95rem; margin-bottom: 10px; }
     .submit-btn { padding: 14px; font-size: 1rem; }
 }
+
+/*СТИЛИ ДЛЯ ТЕГОВ ГРУПП И ОПИСАНИЯ В ПУБЛИЧНОЙ ЧАСТИ*/
+.slot-groups {
+    margin-bottom: 12px;
+    padding: 12px;
+    background: rgba(0, 196, 140, 0.05);
+    border-radius: 10px;
+    border: 1px solid rgba(0, 196, 140, 0.2);
+}
+
+.slot-groups-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.slot-groups-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.slot-group-tag {
+    display: inline-block;
+    padding: 6px 14px;
+    background: var(--primary-light);
+    color: var(--primary);
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    white-space: nowrap;
+    border: 1.5px solid var(--primary);
+}
+
+.slot-group-tag-all {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+}
+
+.slot-description {
+    margin-bottom: 12px;
+    padding: 12px;
+    background: var(--bg-alt);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+}
+
+.slot-description-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.slot-description-text {
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+
+@media (max-width: 640px) {
+    .slot-groups,
+    .slot-description {
+        padding: 10px;
+    }
+    .slot-group-tag {
+        font-size: 0.8rem;
+        padding: 5px 12px;
+    }
+    .slot-description-text {
+        font-size: 0.9rem;
+    }
+}

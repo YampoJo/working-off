@@ -257,28 +257,68 @@ function renderSlots(slots) {
     els.datesGrid.classList.remove('hidden');
 }
 
-function selectSlot(slot, btnElement, datetimeStr, slotName) {
-    document.querySelectorAll('.date-btn').forEach(b => b.classList.remove('active'));
-    btnElement.classList.add('active');
-    selectedSlot = slot;
-    
-    els.selectedDateText.innerHTML = '';
+    function selectSlot(slot, btnElement, datetimeStr, slotName) {
+        document.querySelectorAll('.date-btn').forEach(b => b.classList.remove('active'));
+        btnElement.classList.add('active');
+        selectedSlot = slot;
+        
+        els.selectedDateText.innerHTML = '';
 
-    const titleEl = document.createElement('div');
-    titleEl.style.cssText = 'font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; color: var(--heading);';
-    titleEl.textContent = slotName;
+        const titleEl = document.createElement('div');
+        titleEl.style.cssText = 'font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; color: var(--heading);';
+        titleEl.textContent = slotName;
 
-    const dateEl = document.createElement('div');
-    dateEl.style.cssText = 'font-size: 1rem; font-weight: 600; color: var(--primary);';
-    dateEl.textContent = datetimeStr;
+        const dateEl = document.createElement('div');
+        dateEl.style.cssText = 'font-size: 1rem; font-weight: 600; color: var(--primary); margin-bottom: 12px;';
+        dateEl.textContent = datetimeStr;
 
-    els.selectedDateText.append(titleEl, dateEl);
-    
-    els.form.reset();
-    els.submitBtn.disabled = true;
-    hideMessage();
-    showStep('form');
-}
+        els.selectedDateText.append(titleEl, dateEl);
+
+        if (slot.groups && slot.groups.length > 0) {
+            const groupsContainer = document.createElement('div');
+            groupsContainer.className = 'slot-groups';
+
+            const groupsLabel = document.createElement('div');
+            groupsLabel.className = 'slot-groups-label';
+            groupsLabel.textContent = 'Для каких групп:';
+            groupsContainer.appendChild(groupsLabel);
+
+            const tagsWrapper = document.createElement('div');
+            tagsWrapper.className = 'slot-groups-tags';
+
+            slot.groups.forEach(groupName => {
+                const tag = document.createElement('span');
+                tag.className = 'slot-group-tag' + (groupName === 'ВСЕ' ? ' slot-group-tag-all' : '');
+                tag.textContent = groupName === 'ВСЕ' ? 'Для всех групп' : groupName;
+                tagsWrapper.appendChild(tag);
+            });
+
+            groupsContainer.appendChild(tagsWrapper);
+            els.selectedDateText.appendChild(groupsContainer);
+        }
+
+        if (slot.description && slot.description.trim() !== '') {
+            const descContainer = document.createElement('div');
+            descContainer.className = 'slot-description';
+
+            const descLabel = document.createElement('div');
+            descLabel.className = 'slot-description-label';
+            descLabel.textContent = 'Описание:';
+            descContainer.appendChild(descLabel);
+
+            const descText = document.createElement('div');
+            descText.className = 'slot-description-text';
+            descText.textContent = slot.description;
+            descContainer.appendChild(descText);
+
+            els.selectedDateText.appendChild(descContainer);
+        }
+        
+        els.form.reset();
+        els.submitBtn.disabled = true;
+        hideMessage();
+        showStep('form');
+    }
 
 async function handleSubmit(e) {
     e.preventDefault();
