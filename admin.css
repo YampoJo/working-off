@@ -535,6 +535,10 @@ tr.slot-expired td {
     font-size: 0.85rem;
 }
 
+.teacher-hidden {
+    display: none !important;
+}
+
 /* === АДАПТАЦИЯ ПОД ТЕЛЕФОН === */
 @media (max-width: 768px) {
     body { padding: 16px; }

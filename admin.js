@@ -343,18 +343,24 @@ async function deleteBooking(bookingId) {
 
 function toggleRecurringMode() {
     const isRecurring = document.getElementById('toggle-recurring').checked;
-    document.getElementById('single-slot-form').style.display = isRecurring ? 'none' : 'flex';
+    const singleSlotForm = document.getElementById('single-slot-form');
     const recForm = document.getElementById('recurring-slot-form');
     const dayCheckboxes = document.querySelectorAll('.day-checkbox');
 
+    // Управляем видимостью через класс active (CSS), а не инлайновые стили
     if (isRecurring) {
-        recForm.classList.add('active');
+        singleSlotForm.classList.add('teacher-hidden'); // Скрываем одиночную форму
+        recForm.classList.add('active'); // Показываем пакетную форму
         dayCheckboxes.forEach(cb => cb.disabled = false);
         if (!document.getElementById('recur-start-date').value) {
             document.getElementById('recur-start-date').value = new Date().toISOString().split('T')[0];
         }
     } else {
-        recForm.classList.remove('active');
+        // Возвращаем одиночную форму (если не преподаватель)
+        if (userRole !== 'teacher') {
+            singleSlotForm.classList.remove('teacher-hidden');
+        }
+        recForm.classList.remove('active'); // Скрываем пакетную форму
         dayCheckboxes.forEach(cb => { cb.disabled = true; cb.checked = false; });
     }
 }
@@ -853,13 +859,39 @@ function applyTeacherRestrictions() {
     const isTeacher = userRole === 'teacher';
     
     const singleSlotForm = document.getElementById('single-slot-form');
-    if (singleSlotForm) singleSlotForm.style.display = isTeacher ? 'none' : 'flex';
+    if (singleSlotForm) {
+        if (isTeacher) {
+            singleSlotForm.classList.add('teacher-hidden');
+        } else {
+            singleSlotForm.classList.remove('teacher-hidden');
+        }
+    }
     
     const toggleRecurring = document.getElementById('toggle-recurring');
     const recurringForm = document.getElementById('recurring-slot-form');
-    if (toggleRecurring) toggleRecurring.parentElement.style.display = isTeacher ? 'none' : 'block';
-    if (recurringForm) recurringForm.style.display = isTeacher ? 'none' : 'block';
+    
+    if (toggleRecurring) {
+        if (isTeacher) {
+            toggleRecurring.parentElement.classList.add('teacher-hidden');
+        } else {
+            toggleRecurring.parentElement.classList.remove('teacher-hidden');
+        }
+    }
+    
+    if (recurringForm) {
+        if (isTeacher) {
+            recurringForm.classList.add('teacher-hidden');
+        } else {
+            recurringForm.classList.remove('teacher-hidden');
+        }
+    }
     
     const btnRefresh = document.getElementById('btn-refresh-bookings');
-    if (btnRefresh) btnRefresh.style.display = isTeacher ? 'none' : 'inline-block';
+    if (btnRefresh) {
+        if (isTeacher) {
+            btnRefresh.classList.add('teacher-hidden');
+        } else {
+            btnRefresh.classList.remove('teacher-hidden');
+        }
+    }
 }
