@@ -289,7 +289,7 @@ function renderSlots(slots) {
             slot.groups.forEach(groupName => {
                 const tag = document.createElement('span');
                 tag.className = 'slot-group-tag' + (groupName === 'ВСЕ' ? ' slot-group-tag-all' : '');
-                tag.textContent = groupName === 'ВСЕ' ? 'Для всех групп' : groupName;
+                tag.textContent = groupName === 'ВСЕ' ? 'Все группы' : groupName;
                 tagsWrapper.appendChild(tag);
             });
 
