@@ -66,6 +66,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const btnCreateAdmin = document.getElementById('btn-create-admin');
     if (btnCreateAdmin) btnCreateAdmin.addEventListener('click', createAdmin);
+
+    const btnAddGroup = document.getElementById('btn-add-group');
+    if (btnAddGroup) btnAddGroup.addEventListener('click', addGroup);
+
+    initGroupsSelector('groups-selector-single', 'single');
+    initGroupsSelector('groups-selector-bulk', 'bulk');
 });
 
 document.getElementById('login-form').addEventListener('submit', async (e) => {
