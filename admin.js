@@ -71,10 +71,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const btnAddGroup = document.getElementById('btn-add-group');
     if (btnAddGroup) btnAddGroup.addEventListener('click', addGroup);
-
-    initGroupsSelector('groups-selector-single', 'single');
-    initGroupsSelector('groups-selector-bulk', 'bulk');
-
     const selectAllCheckbox = document.getElementById('select-all-slots');
     if (selectAllCheckbox) selectAllCheckbox.addEventListener('change', (e) => toggleSelectAll(e.target));
     
