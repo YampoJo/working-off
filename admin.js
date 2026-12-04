@@ -139,6 +139,10 @@ function showDashboard() {
     const roleText = userRole === 'master' ? 'Директор' : (userRole === 'teacher' ? 'Преподаватель' : 'МУП');
     document.getElementById('user-role-display').textContent = `Роль: ${roleText}`;
     
+    const tabAdmins = document.getElementById('tab-admins');
+    const tabGroups = document.getElementById('tab-groups');
+    const tabPermissions = document.getElementById('tab-permissions');
+
     if (userRole === 'master') {
         tabAdmins.classList.remove('hidden');
         tabGroups.classList.remove('hidden');
