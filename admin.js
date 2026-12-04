@@ -25,6 +25,7 @@ document.addEventListener('click', (e) => {
     switch (el.dataset.action) {
         case 'toggle-slot':    toggleSlot(el.closest('.slot-header')); break;
         case 'delete-booking': deleteBooking(el.dataset.id); break;
+        case 'confirm-booking': confirmBooking(el.dataset.id); break;
         case 'delete-slot':    deleteSlot(el.dataset.date, el.dataset.time, Number(el.dataset.booked)); break;
         case 'delete-admin':   deleteAdmin(el.dataset.login); break;
         case 'delete-group':   deleteGroup(el.dataset.name); break;
@@ -121,6 +122,13 @@ function showLogin() {
 }
 
 function showDashboard() {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    const bookingsTab = document.querySelector('.tab[data-tab="bookings"]');
+    if (bookingsTab) bookingsTab.classList.add('active');
+    
+    document.querySelectorAll('[id^="view-"]').forEach(v => v.classList.add('hidden'));
+    document.getElementById('view-bookings').classList.remove('hidden');
+
     document.getElementById('login-screen').classList.add('hidden');
     document.getElementById('dashboard-screen').classList.remove('hidden');
     
@@ -287,11 +295,21 @@ async function loadBookings() {
                     year: 'numeric', hour: '2-digit', minute: '2-digit'
                 });
                 
-                const actionsCell = userRole === 'teacher' 
-                    ? '<td data-label="Действия" style="color: var(--text-muted);">—</td>'
-                    : `<td data-label="Действия"><button class="btn btn-danger btn-sm" data-action="delete-booking" data-id="${escapeHtml(b.id)}">Отменить</button></td>`;
+                const isConfirmed = b.confirmed === true;
+                const rowClass = isConfirmed ? '' : 'booking-unconfirmed';
                 
-                return `<tr>
+                const confirmButton = isConfirmed 
+                    ? '<span style="color: var(--text-muted); font-size: 1.2rem;">✓</span>'
+                    : `<button class="btn btn-confirm btn-sm" data-action="confirm-booking" data-id="${escapeHtml(b.id)}" title="Подтвердить запись">✓</button>`;
+                
+                const actionsCell = userRole === 'teacher' 
+                    ? `<td data-label="Действия" style="color: var(--text-muted);">${confirmButton}</td>`
+                    : `<td data-label="Действия" style="display: flex; gap: 8px; align-items: center;">
+                        ${confirmButton}
+                        <button class="btn btn-danger btn-sm" data-action="delete-booking" data-id="${escapeHtml(b.id)}">Отменить</button>
+                       </td>`;
+                
+                return `<tr class="${rowClass}">
                     <td data-label="Ребёнок" style="font-weight:600;">${escapeHtml(b.childName)}</td>
                     <td data-label="Родитель">${escapeHtml(b.parentName)}</td>
                     <td data-label="Телефон"><a href="https://web.max.ru/" target="_blank" rel="noopener noreferrer" style="color: var(--primary); text-decoration: none; font-weight: 600;">${escapeHtml(b.phone)}</a></td>
@@ -854,6 +872,14 @@ async function deleteSelectedSlots() {
         document.getElementById('select-all-slots').checked = false;
         updateBulkDeleteUI();
         loadSchedule();
+    } catch (e) { await showAlert(e.message); }
+}
+
+async function confirmBooking(bookingId) {
+    try {
+        await apiCall('POST', 'confirmBooking', { params: { id: bookingId } });
+        showToast('Запись подтверждена', 'success');
+        loadBookings();
     } catch (e) { await showAlert(e.message); }
 }
 

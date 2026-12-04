@@ -539,7 +539,41 @@ tr.slot-expired td {
     display: none !important;
 }
 
-/* === АДАПТАЦИЯ ПОД ТЕЛЕФОН === */
+.booking-unconfirmed {
+    background-color: #f0fdf4 !important; /* Светло-зелёный фон */
+    border-left: 3px solid var(--primary); /* Зелёная полоска слева */
+}
+
+.booking-unconfirmed:hover td {
+    background-color: #dcfce7 !important; /* Чуть темнее при наведении */
+}
+
+.btn-confirm {
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.btn-confirm:hover {
+    background: var(--primary-hover);
+    transform: scale(1.1);
+}
+
+.btn-confirm:active {
+    transform: scale(0.95);
+}
+
+/*АДАПТАЦИЯ ПОД ТЕЛЕФОН*/
 @media (max-width: 768px) {
     body { padding: 16px; }
     .card { padding: 20px; }
