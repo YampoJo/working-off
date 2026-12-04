@@ -552,13 +552,14 @@ async function deleteSlot(date, time, bookedCount) {
     } catch (e) { await showAlert(e.message); }
 }
 
-async function loadAdmins() {
+  async function loadAdmins() {
     try {
         const data = await apiCall('GET', 'admins');
         const tbody = document.getElementById('admins-tbody');
         tbody.innerHTML = data.map(a => {
-            const roleName = a.role === 'teacher' ? 'Преподаватель' : 'МУП';
-            const roleBadge = a.role === 'teacher' 
+            const role = a.role || 'admin';
+            const roleName = role === 'teacher' ? 'Преподаватель' : 'МУП';
+            const roleBadge = role === 'teacher' 
                 ? '<span style="background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 600;">Преподаватель</span>'
                 : '<span style="background: var(--primary-light); color: var(--primary); padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 600;">МУП</span>';
             return `<tr>
@@ -567,7 +568,7 @@ async function loadAdmins() {
                 <td data-label="Действия"><button class="btn btn-danger btn-sm" data-action="delete-admin" data-login="${escapeHtml(a.login)}">Удалить</button></td>
             </tr>`;
         }).join('');
-    } catch (e) { if (e.message !== 'Unauthorized') showToast(e.message, 'error'); }
+    } catch (e) { if (e.message !== 'Не авторизован') showToast(e.message, 'error'); }
 }
 
 async function createAdmin() {
