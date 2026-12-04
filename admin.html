@@ -51,6 +51,7 @@
                 <div class="tab" data-tab="schedule">Расписание</div>
                 <div class="tab hidden" id="tab-admins" data-tab="admins">Администраторы</div>
                 <div class="tab hidden" id="tab-groups" data-tab="groups">Филиал</div>
+                <div class="tab hidden" id="tab-permissions" data-tab="permissions">Права доступа</div>
             </div>
 
             <div id="view-bookings" class="card hidden">
@@ -215,6 +216,27 @@
                             <tr><th>Группа</th><th style="width: 120px;">Действия</th></tr>
                         </thead>
                         <tbody id="groups-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="view-permissions" class="card hidden">
+                <h3>Управление правами доступа</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">
+                    Назначайте права МУПам. Преподаватели не отображаются в этом списке.
+                </p>
+                <div class="table-container">
+                    <table id="permissions-table">
+                        <thead>
+                            <tr>
+                                <th>Логин</th>
+                                <th>Роль</th>
+                                <th style="text-align: center;">Управление группами</th>
+                                <th style="text-align: center;">Управление админами</th>
+                                <th style="width: 120px;">Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="permissions-tbody"></tbody>
                     </table>
                 </div>
             </div>

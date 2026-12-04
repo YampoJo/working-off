@@ -35,6 +35,7 @@ document.addEventListener('click', (e) => {
 const API_URL = 'https://functions.yandexcloud.net/d4e1m42j6h2ei9q4c1gj';
 let authToken = localStorage.getItem('makeup_admin_token');
 let userRole = localStorage.getItem('makeup_admin_role');
+let userPermissions = JSON.parse(localStorage.getItem('makeup_admin_permissions') || '{"can_manage_groups":false,"can_manage_admins":false}');
 
 
 
@@ -103,10 +104,13 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
         if (data.token) {
             authToken = data.token;
             userRole = data.role;
+            userPermissions = data.permissions || {can_manage_groups: false, can_manage_admins: false};  // <-- НОВОЕ
             localStorage.setItem('makeup_admin_token', authToken);
             localStorage.setItem('makeup_admin_role', userRole);
+            localStorage.setItem('makeup_admin_permissions', JSON.stringify(userPermissions));  // <-- НОВОЕ
             showDashboard();
         }
+
     } catch (err) {
         document.getElementById('login-error').textContent = err.message || 'Ошибка входа';
         if (window.CaptchaManager) window.CaptchaManager.reset('captcha-wrapper');
@@ -136,14 +140,29 @@ function showDashboard() {
     document.getElementById('user-role-display').textContent = `Роль: ${roleText}`;
     
     if (userRole === 'master') {
-        document.getElementById('tab-admins').classList.remove('hidden');
-        document.getElementById('tab-groups').classList.remove('hidden');
+        tabAdmins.classList.remove('hidden');
+        tabGroups.classList.remove('hidden');
+        tabPermissions.classList.remove('hidden');
+    } else if (userRole === 'teacher') {
+        tabAdmins.classList.add('hidden');
+        tabGroups.classList.add('hidden');
+        tabPermissions.classList.add('hidden');
+    } else {
+        if (userPermissions.can_manage_admins) {
+            tabAdmins.classList.remove('hidden');
+        } else {
+            tabAdmins.classList.add('hidden');
+        }
+        
+        if (userPermissions.can_manage_groups) {
+            tabGroups.classList.remove('hidden');
+        } else {
+            tabGroups.classList.add('hidden');
+        }
+        
+        tabPermissions.classList.add('hidden');
     }
-    
-    if (userRole === 'teacher') {
-        document.getElementById('tab-admins').classList.add('hidden');
-        document.getElementById('tab-groups').classList.add('hidden');
-    }
+
     applyTeacherRestrictions();
 
     if (userRole !== 'teacher') {
@@ -157,8 +176,10 @@ function showDashboard() {
 function logout() {
     localStorage.removeItem('makeup_admin_token');
     localStorage.removeItem('makeup_admin_role');
+    localStorage.removeItem('makeup_admin_permissions');
     authToken = null;
     userRole = null;
+    userPermissions = {can_manage_groups: false, can_manage_admins: false};
     if (window.CaptchaManager) window.CaptchaManager.reset('captcha-wrapper');
     showLogin();
     document.getElementById('login-input').value = '';
@@ -188,6 +209,7 @@ function switchTab(tabName, tabElement = null) {
     if (tabName === 'schedule') loadSchedule();
     if (tabName === 'admins') loadAdmins();
     if (tabName === 'groups') loadGroups();
+    if (tabName === 'permissions') loadPermissions();
 }
 
 function showModal({ title = 'Информация', message, buttons = [{ text: 'ОК', type: 'primary', value: true }] }) {
@@ -881,6 +903,61 @@ async function confirmBooking(bookingId) {
         showToast('Запись подтверждена', 'success');
         loadBookings();
     } catch (e) { await showAlert(e.message); }
+}
+
+async function loadPermissions() {
+    try {
+        const data = await apiCall('GET', 'admins');
+        const tbody = document.getElementById('permissions-tbody');
+        if (!tbody) return;
+        
+        const admins = data.filter(a => a.role !== 'teacher');
+        
+        if (admins.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color: var(--text-muted); padding: 24px;">МУПов не найдено.</td></tr>';
+            return;
+        }
+        
+        tbody.innerHTML = admins.map(a => {
+            const perms = a.permissions || {can_manage_groups: false, can_manage_admins: false};
+            const roleBadge = '<span style="background: var(--primary-light); color: var(--primary); padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 600;">МУП</span>';
+            
+            return `<tr data-login="${escapeHtml(a.login)}">
+                <td data-label="Логин" style="font-weight:600;">${escapeHtml(a.login)}</td>
+                <td data-label="Роль">${roleBadge}</td>
+                <td data-label="Группы" style="text-align: center;">
+                    <input type="checkbox" class="perm-checkbox" data-perm="can_manage_groups" ${perms.can_manage_groups ? 'checked' : ''} style="width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer;">
+                </td>
+                <td data-label="Админы" style="text-align: center;">
+                    <input type="checkbox" class="perm-checkbox" data-perm="can_manage_admins" ${perms.can_manage_admins ? 'checked' : ''} style="width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer;">
+                </td>
+                <td data-label="Действия">
+                    <button class="btn btn-primary btn-sm btn-save-perms">Сохранить</button>
+                </td>
+            </tr>`;
+        }).join('');
+        
+        tbody.querySelectorAll('.btn-save-perms').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                const row = e.target.closest('tr');
+                const login = row.dataset.login;
+                const can_manage_groups = row.querySelector('[data-perm="can_manage_groups"]').checked;
+                const can_manage_admins = row.querySelector('[data-perm="can_manage_admins"]').checked;
+                
+                try {
+                    await apiCall('POST', 'updatePermissions', {
+                        body: { login, can_manage_groups, can_manage_admins }
+                    });
+                    showToast(`Права для "${login}" обновлены`, 'success');
+                } catch (err) {
+                    await showAlert(err.message);
+                }
+            });
+        });
+        
+    } catch (e) { 
+        if (e.message !== 'Не авторизован') showToast(e.message, 'error'); 
+    }
 }
 
 function applyTeacherRestrictions() {
