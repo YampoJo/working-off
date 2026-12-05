@@ -462,16 +462,22 @@ async function loadHeader() {
     let headerData = DEFAULT_HEADER;
     
     try {
-        const res = await fetch('header.json');
+        // Обращаемся к Cloud Function, а не к локальному файлу
+        const url = new URL(API_URL);
+        url.searchParams.set('action', 'publicHeader');
+        
+        const res = await fetch(url.toString());
         if (res.ok) {
             headerData = await res.json();
         }
     } catch (err) {
-        console.warn('Не удалось загрузить header.json, используем дефолтные значения:', err);
+        console.warn('Не удалось загрузить шапку, используем дефолтные значения:', err);
     }
 
+    // Применяем цвет акцента
     document.documentElement.style.setProperty('--accent', headerData.accentColor || '#ff6b00');
     
+    // Генерируем HTML контактов
     const contactsHtml = (headerData.contacts || []).map(c => `
         <div class="contact-block">
             <h3>${escapeHtml(c.title || '')}</h3>
@@ -481,10 +487,12 @@ async function loadHeader() {
         </div>
     `).join('');
     
+    // Генерируем HTML соцсетей
     const socialsHtml = (headerData.socials || []).map(s => `
-        <a href="${escapeHtml(s.url || '#')}" target="_blank" class="social-btn" style="background: ${escapeHtml(s.color || '#0077FF')};">${escapeHtml(s.text || '')}</a>
+        <a href="${escapeHtml(s.url || '#')}" target="_blank" rel="noopener noreferrer" class="social-btn" style="background: ${escapeHtml(s.color || '#0077FF')};">${escapeHtml(s.text || '')}</a>
     `).join('');
     
+    // Рендерим шапку
     headerEl.innerHTML = `
         <div class="header-brand">
             <a href="#" class="logo">Ю<span class="logo-accent">З</span></a>
