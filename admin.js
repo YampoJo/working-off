@@ -41,6 +41,7 @@ let userPermissions = JSON.parse(localStorage.getItem('makeup_admin_permissions'
 let headerData = null;
 let contactsData = [];
 let socialsData = [];
+const expandedSlots = new Set();
 
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -232,6 +233,7 @@ function logout() {
         resetGroupsSelector('groups-selector-bulk');
     }
 
+    expandedSlots.clear();
 }
 
 function switchTab(tabName, tabElement = null) {
@@ -345,6 +347,7 @@ async function loadBookings() {
         slotsArray.forEach(slot => {
             const slotDiv = document.createElement('div');
             slotDiv.className = 'slot-group';
+            slotDiv.dataset.slotKey = `${slot.date}|${slot.time}`;
             const isFull = slot.bookings.length >= slot.max;
             const dateObj = new Date(slot.date + 'T00:00:00');
             const formattedDate = `${dateObj.getDate()} ${monthNames[dateObj.getMonth()]} (${days[dateObj.getDay()]})`;
@@ -408,15 +411,42 @@ async function loadBookings() {
             `;
             container.appendChild(slotDiv);
         });
+
+        container.querySelectorAll('.slot-group').forEach(group => {
+            const key = group.dataset.slotKey;
+            if (expandedSlots.has(key)) {
+                const header = group.querySelector('.slot-header');
+                const content = group.querySelector('.slot-content');
+                const icon = group.querySelector('.expand-icon');
+                if (header && content && icon) {
+                    header.classList.add('expanded');
+                    content.classList.add('expanded');
+                    icon.classList.add('rotated');
+                }
+            }
+        });
+
     } catch (e) { if (e.message !== 'Unauthorized') showToast(e.message, 'error'); }
 }
 
 function toggleSlot(headerElement) {
     const content = headerElement.nextElementSibling;
     const icon = headerElement.querySelector('.expand-icon');
+    const slotGroup = headerElement.closest('.slot-group');
+    const slotKey = slotGroup ? slotGroup.dataset.slotKey : null;
+    
     headerElement.classList.toggle('expanded');
     content.classList.toggle('expanded');
     icon.classList.toggle('rotated');
+    
+    // Запомнить состояние
+    if (slotKey) {
+        if (content.classList.contains('expanded')) {
+            expandedSlots.add(slotKey);
+        } else {
+            expandedSlots.delete(slotKey);
+        }
+    }
 }
 
 async function deleteBooking(bookingId) {
