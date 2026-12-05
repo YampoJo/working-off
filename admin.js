@@ -189,6 +189,12 @@ function logout() {
     userRole = null;
     userPermissions = {can_manage_groups: false, can_manage_admins: false};
     if (window.CaptchaManager) window.CaptchaManager.reset('captcha-wrapper');
+    
+    const headerContent = document.getElementById('header-editor-content');
+    if (headerContent) headerContent.style.display = 'none';
+    const headerIcon = document.getElementById('header-editor-icon');
+    if (headerIcon) headerIcon.style.transform = 'rotate(0deg)';
+    
     showLogin();
     document.getElementById('login-input').value = '';
     document.getElementById('password-input').value = '';
@@ -331,9 +337,11 @@ async function loadBookings() {
                 const isConfirmed = b.confirmed === true;
                 const rowClass = isConfirmed ? '' : 'booking-unconfirmed';
                 
-                const confirmButton = isConfirmed 
-                    ? '<span style="color: var(--text-muted); font-size: 1.2rem;">✓</span>'
-                    : `<button class="btn btn-confirm btn-sm" data-action="confirm-booking" data-id="${escapeHtml(b.id)}" title="Подтвердить запись">✓</button>`;
+                const confirmButton = userRole === 'teacher'
+                    ? `<span style="color: ${isConfirmed ? 'var(--primary)' : 'var(--text-muted)'}; font-size: 1.2rem;">${isConfirmed ? '✓' : '○'}</span>`
+                    : (isConfirmed 
+                        ? '<span style="color: var(--text-muted); font-size: 1.2rem;">✓</span>'
+                        : `<button class="btn btn-confirm btn-sm" data-action="confirm-booking" data-id="${escapeHtml(b.id)}" title="Подтвердить запись">✓</button>`);
                 
                 const actionsCell = userRole === 'teacher' 
                     ? `<td data-label="Действия" style="color: var(--text-muted);">${confirmButton}</td>`
@@ -1158,6 +1166,18 @@ document.addEventListener('DOMContentLoaded', () => {
     
     const headerForm = document.getElementById('header-form');
     if (headerForm) headerForm.addEventListener('submit', saveHeader);
+
+    const headerToggle = document.getElementById('header-editor-toggle');
+    const headerContent = document.getElementById('header-editor-content');
+    const headerIcon = document.getElementById('header-editor-icon');
+    
+    if (headerToggle && headerContent && headerIcon) {
+        headerToggle.addEventListener('click', () => {
+            const isHidden = headerContent.style.display === 'none';
+            headerContent.style.display = isHidden ? 'block' : 'none';
+            headerIcon.style.transform = isHidden ? 'rotate(90deg)' : 'rotate(0deg)';
+        });
+    }
 });
 
 function applyTeacherRestrictions() {
