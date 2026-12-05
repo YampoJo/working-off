@@ -990,45 +990,6 @@ async function loadHeader() {
     }
 }
 
-function renderContacts() {
-    const container = document.getElementById('contacts-container');
-    if (!container) return;
-    
-    container.innerHTML = contactsData.map((c, idx) => `
-        <div class="contact-block-editor" style="padding: 16px; background: var(--bg); border-radius: 10px; border: 1px solid var(--border); margin-bottom: 12px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                <span style="font-weight: 600; color: var(--heading);">Блок #${idx + 1}</span>
-                ${contactsData.length > 1 ? `<button type="button" class="btn btn-danger btn-sm" onclick="removeContact(${idx})" style="width: auto;">Удалить</button>` : ''}
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                <div class="form-group">
-                    <label>Название</label>
-                    <input type="text" value="${escapeHtml(c.title || '')}" onchange="updateContact(${idx}, 'title', this.value)" maxlength="50">
-                </div>
-                <div class="form-group">
-                    <label>Часы работы</label>
-                    <input type="text" value="${escapeHtml(c.hours || '')}" onchange="updateContact(${idx}, 'hours', this.value)" maxlength="100">
-                </div>
-                <div class="form-group">
-                    <label>Телефон (текст)</label>
-                    <input type="text" value="${escapeHtml(c.phone || '')}" onchange="updateContact(${idx}, 'phone', this.value)" maxlength="30">
-                </div>
-                <div class="form-group">
-                    <label>Ссылка телефона (tel:+7...)</label>
-                    <input type="text" value="${escapeHtml(c.phoneLink || '')}" onchange="updateContact(${idx}, 'phoneLink', this.value)" placeholder="tel:+74953201101">
-                </div>
-                <div class="form-group">
-                    <label>Email</label>
-                    <input type="text" value="${escapeHtml(c.email || '')}" onchange="updateContact(${idx}, 'email', this.value)" maxlength="100">
-                </div>
-                <div class="form-group">
-                    <label>Ссылка email (mailto:...)</label>
-                    <input type="text" value="${escapeHtml(c.emailLink || '')}" onchange="updateContact(${idx}, 'emailLink', this.value)" placeholder="mailto:uz@top-academy.ru">
-                </div>
-            </div>
-        </div>
-    `).join('');
-}
 
 function updateContact(idx, field, value) {
     if (!contactsData[idx]) contactsData[idx] = {};
@@ -1055,34 +1016,6 @@ function removeContact(idx) {
     renderContacts();
 }
 
-function renderSocials() {
-    const container = document.getElementById('socials-container');
-    if (!container) return;
-    
-    container.innerHTML = socialsData.map((s, idx) => `
-        <div class="social-block-editor" style="padding: 16px; background: var(--bg); border-radius: 10px; border: 1px solid var(--border); margin-bottom: 12px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                <span style="font-weight: 600; color: var(--heading);">Кнопка #${idx + 1}</span>
-                <button type="button" class="btn btn-danger btn-sm" onclick="removeSocial(${idx})" style="width: auto;">Удалить</button>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 2fr 150px; gap: 12px;">
-                <div class="form-group">
-                    <label>Текст кнопки</label>
-                    <input type="text" value="${escapeHtml(s.text || '')}" onchange="updateSocial(${idx}, 'text', this.value)" maxlength="30">
-                </div>
-                <div class="form-group">
-                    <label>URL ссылки</label>
-                    <input type="text" value="${escapeHtml(s.url || '')}" onchange="updateSocial(${idx}, 'url', this.value)" placeholder="https://...">
-                </div>
-                <div class="form-group">
-                    <label>Цвет фона</label>
-                    <input type="color" value="${s.color || '#0077FF'}" onchange="updateSocial(${idx}, 'color', this.value)" style="width: 100%; height: 48px; padding: 4px; border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer;">
-                </div>
-            </div>
-        </div>
-    `).join('');
-}
-
 function updateSocial(idx, field, value) {
     if (!socialsData[idx]) socialsData[idx] = {};
     socialsData[idx][field] = value;
@@ -1105,8 +1038,98 @@ function removeSocial(idx) {
     renderSocials();
 }
 
+function renderContacts() {
+    const container = document.getElementById('contacts-container');
+    if (!container) return;
+    
+    container.innerHTML = contactsData.map((c, idx) => `
+        <div class="contact-block-editor" style="padding: 16px; background: var(--bg); border-radius: 10px; border: 1px solid var(--border); margin-bottom: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <span style="font-weight: 600; color: var(--heading);">Блок #${idx + 1}</span>
+                ${contactsData.length > 1 ? `<button type="button" class="btn btn-danger btn-sm" onclick="removeContact(${idx})" style="width: auto;">Удалить</button>` : ''}
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="form-group">
+                    <label>Название</label>
+                    <input type="text" class="contact-field" data-idx="${idx}" data-field="title" value="${escapeHtml(c.title || '')}" maxlength="50">
+                </div>
+                <div class="form-group">
+                    <label>Часы работы</label>
+                    <input type="text" class="contact-field" data-idx="${idx}" data-field="hours" value="${escapeHtml(c.hours || '')}" maxlength="100">
+                </div>
+                <div class="form-group">
+                    <label>Телефон (текст)</label>
+                    <input type="text" class="contact-field" data-idx="${idx}" data-field="phone" value="${escapeHtml(c.phone || '')}" maxlength="30">
+                </div>
+                <div class="form-group">
+                    <label>Ссылка телефона (tel:+7...)</label>
+                    <input type="text" class="contact-field" data-idx="${idx}" data-field="phoneLink" value="${escapeHtml(c.phoneLink || '')}" placeholder="tel:+74953201101">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="text" class="contact-field" data-idx="${idx}" data-field="email" value="${escapeHtml(c.email || '')}" maxlength="100">
+                </div>
+                <div class="form-group">
+                    <label>Ссылка email (mailto:...)</label>
+                    <input type="text" class="contact-field" data-idx="${idx}" data-field="emailLink" value="${escapeHtml(c.emailLink || '')}" placeholder="mailto:uz@top-academy.ru">
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function renderSocials() {
+    const container = document.getElementById('socials-container');
+    if (!container) return;
+    
+    container.innerHTML = socialsData.map((s, idx) => `
+        <div class="social-block-editor" style="padding: 16px; background: var(--bg); border-radius: 10px; border: 1px solid var(--border); margin-bottom: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <span style="font-weight: 600; color: var(--heading);">Кнопка #${idx + 1}</span>
+                <button type="button" class="btn btn-danger btn-sm" onclick="removeSocial(${idx})" style="width: auto;">Удалить</button>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 2fr 150px; gap: 12px;">
+                <div class="form-group">
+                    <label>Текст кнопки</label>
+                    <input type="text" class="social-field" data-idx="${idx}" data-field="text" value="${escapeHtml(s.text || '')}" maxlength="30">
+                </div>
+                <div class="form-group">
+                    <label>URL ссылки</label>
+                    <input type="text" class="social-field" data-idx="${idx}" data-field="url" value="${escapeHtml(s.url || '')}" placeholder="https://...">
+                </div>
+                <div class="form-group">
+                    <label>Цвет фона</label>
+                    <input type="color" class="social-field" data-idx="${idx}" data-field="color" value="${s.color || '#0077FF'}" style="width: 100%; height: 48px; padding: 4px; border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer;">
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+// Собирает значения из DOM в массивы перед отправкой
+function collectFormData() {
+    // Собираем контакты
+    document.querySelectorAll('.contact-field').forEach(input => {
+        const idx = parseInt(input.dataset.idx);
+        const field = input.dataset.field;
+        if (!contactsData[idx]) contactsData[idx] = {};
+        contactsData[idx][field] = input.value;
+    });
+    
+    // Собираем соцсети
+    document.querySelectorAll('.social-field').forEach(input => {
+        const idx = parseInt(input.dataset.idx);
+        const field = input.dataset.field;
+        if (!socialsData[idx]) socialsData[idx] = {};
+        socialsData[idx][field] = input.value;
+    });
+}
+
 async function saveHeader(e) {
     e.preventDefault();
+    
+    // Сначала собираем все значения из полей
+    collectFormData();
     
     const payload = {
         branchTitle: document.getElementById('header-branch-title').value.trim(),
