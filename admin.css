@@ -589,6 +589,21 @@ tr.slot-expired td {
     display: none;
 }
 
+.slot-badge-unconfirmed {
+    background: #f59e0b !important;
+    color: white !important;
+    border: none;
+    font-weight: 700;
+    font-size: 0.8rem;
+    padding: 4px 10px;
+    border-radius: 20px;
+    box-shadow: 0 2px 4px rgba(245, 158, 11, 0.3);
+}
+
+.slot-badge-unconfirmed:hover {
+    background: #d97706 !important;
+}
+
 /*АДАПТАЦИЯ ПОД ТЕЛЕФОН*/
 @media (max-width: 768px) {
     body { padding: 16px; }

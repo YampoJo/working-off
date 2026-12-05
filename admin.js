@@ -227,7 +227,7 @@ function logout() {
     document.getElementById('login-input').value = '';
     document.getElementById('password-input').value = '';
     document.getElementById('login-error').textContent = '';
-    // Сбрасываем селекторы групп
+    // Сброс селекторов групп
     if (typeof resetGroupsSelector === 'function') {
         resetGroupsSelector('groups-selector-single');
         resetGroupsSelector('groups-selector-bulk');
@@ -353,7 +353,8 @@ async function loadBookings() {
             const formattedDate = `${dateObj.getDate()} ${monthNames[dateObj.getMonth()]} (${days[dateObj.getDay()]})`;
             const slotName = (slot.display && slot.display !== "Отработка") ? slot.display : "Отработка";
 
-                
+            const unconfirmedCount = slot.bookings.filter(b => b.confirmed !== true).length;
+            
             const inArchive = isSlotInArchive(slot.date, slot.time);
             const headerClass = inArchive ? 'slot-header-expired' : '';
 
@@ -396,6 +397,9 @@ async function loadBookings() {
                         <div class="slot-meta">${escapeHtml(formattedDate)}, ${escapeHtml(slot.time)}</div>
                     </div>
                     <div class="slot-actions">
+                        ${unconfirmedCount > 0 
+                            ? `<span class="slot-badge slot-badge-unconfirmed" title="Неподтверждённых записей: ${unconfirmedCount}">+${unconfirmedCount}</span>` 
+                            : ''}
                         <span class="slot-badge ${isFull ? 'full' : 'free'}">${slot.bookings.length} из ${slot.max}</span>
                         <span class="expand-icon">▶</span>
                     </div>
