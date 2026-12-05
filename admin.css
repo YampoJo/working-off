@@ -164,6 +164,10 @@ input::placeholder { color: #94a3b8; }
     overflow-x: auto; 
 }
 
+.tabs::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera и новый Edge */
+}
+
 .tab { 
     padding: 12px 20px; 
     cursor: pointer; 
