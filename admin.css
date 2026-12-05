@@ -581,6 +581,10 @@ tr.slot-expired td {
 }
 .header-editor-icon.rotated { transform: rotate(90deg); }
 
+.master-only {
+    display: none;
+}
+
 /*АДАПТАЦИЯ ПОД ТЕЛЕФОН*/
 @media (max-width: 768px) {
     body { padding: 16px; }

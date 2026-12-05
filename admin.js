@@ -172,11 +172,17 @@ function showDashboard() {
         tabAdmins.classList.remove('hidden');
         tabGroups.classList.remove('hidden');
         tabPermissions.classList.remove('hidden');
+        
+        const headerWrapper = document.getElementById('header-editor-wrapper');
+        if (headerWrapper) headerWrapper.style.display = 'block';
     } else if (userRole === 'teacher') {
         tabAdmins.classList.add('hidden');
         tabGroups.classList.add('hidden');
         tabPermissions.classList.add('hidden');
     } else {
+        const headerWrapper = document.getElementById('header-editor-wrapper');
+        if (headerWrapper) headerWrapper.style.display = 'none';
+        
         if (userPermissions.can_manage_admins) {
             tabAdmins.classList.remove('hidden');
         } else {
@@ -1209,12 +1215,8 @@ function applyTeacherRestrictions() {
         }
     }
     
-    const btnRefresh = document.getElementById('btn-refresh-bookings');
+     const btnRefresh = document.getElementById('btn-refresh-bookings');
     if (btnRefresh) {
-        if (isTeacher) {
-            btnRefresh.classList.add('teacher-hidden');
-        } else {
-            btnRefresh.classList.remove('teacher-hidden');
-        }
+        btnRefresh.classList.remove('teacher-hidden');
     }
 }
