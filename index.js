@@ -1,5 +1,32 @@
 const API_URL = 'https://functions.yandexcloud.net/d4e1m42j6h2ei9q4c1gj';
 let selectedSlot = null;
+const DEFAULT_HEADER = {
+    branchTitle: 'Академия ТОП Юго-Западная',
+    address: 'г. Москва, ул. Покрышкина, д. 8, корп. 1 (офис 7, 2 этаж; рядом с м. «Юго-Западная» и «Озёрная»)',
+    accentColor: '#ff6b00',
+    contacts: [
+        {
+            title: 'Учебная часть',
+            hours: 'Ежедневно с 10:00 до 19:00',
+            phone: '+7 495 320-11-01',
+            phoneLink: 'tel:+74953201101',
+            email: 'uz@top-academy.ru',
+            emailLink: 'mailto:uz@top-academy.ru'
+        },
+        {
+            title: 'Приемная комиссия',
+            hours: 'Ежедневно с 10:00 до 19:00',
+            phone: '+7 499 229-30-54',
+            phoneLink: 'tel:+74992293054',
+            email: 'uz@top-academy.ru',
+            emailLink: 'mailto:uz@top-academy.ru'
+        }
+    ],
+    socials: [
+        {text: 'MAX', url: 'https://max.ru/u/f9LHodD0cOK1iath7xqzRuKD0rfuIqmfODyrvqlW5S5kcExY1nF_te9qJTg', color: '#0077FF'},
+        {text: 'Telegram', url: 'https://t.me/+79891046620', color: '#24A1DE'}
+    ]
+};
 
 const els = {
     stepDates: document.getElementById('step-dates'),
@@ -42,7 +69,10 @@ document.getElementById('phone').addEventListener('input', function(e) {
     });
 });
 
-document.addEventListener('DOMContentLoaded', loadSchedule);
+document.addEventListener('DOMContentLoaded', () => {
+    loadHeader();
+    loadSchedule();
+});
 
 els.pdnAgree.addEventListener('change', () => {
     if (els.pdnAgree.checked) {
@@ -423,4 +453,58 @@ function showMessage(text, type) {
 
 function hideMessage() {
     els.formMessage.classList.add('hidden');
+}
+
+async function loadHeader() {
+    const headerEl = document.getElementById('branch-header');
+    if (!headerEl) return;
+    
+    let headerData = DEFAULT_HEADER;
+    
+    try {
+        const res = await fetch('header.json');
+        if (res.ok) {
+            headerData = await res.json();
+        }
+    } catch (err) {
+        console.warn('Не удалось загрузить header.json, используем дефолтные значения:', err);
+    }
+
+    document.documentElement.style.setProperty('--accent', headerData.accentColor || '#ff6b00');
+    
+    const contactsHtml = (headerData.contacts || []).map(c => `
+        <div class="contact-block">
+            <h3>${escapeHtml(c.title || '')}</h3>
+            <p>${escapeHtml(c.hours || '')}</p>
+            ${c.phone ? `<p><a href="${escapeHtml(c.phoneLink || '#')}">${escapeHtml(c.phone)}</a></p>` : ''}
+            ${c.email ? `<p><a href="${escapeHtml(c.emailLink || '#')}">${escapeHtml(c.email)}</a></p>` : ''}
+        </div>
+    `).join('');
+    
+    const socialsHtml = (headerData.socials || []).map(s => `
+        <a href="${escapeHtml(s.url || '#')}" target="_blank" class="social-btn" style="background: ${escapeHtml(s.color || '#0077FF')};">${escapeHtml(s.text || '')}</a>
+    `).join('');
+    
+    headerEl.innerHTML = `
+        <div class="header-brand">
+            <a href="#" class="logo">Ю<span class="logo-accent">З</span></a>
+            <div class="branch-title">${escapeHtml(headerData.branchTitle || '')}</div>
+        </div>
+
+        <p class="header-address">${escapeHtml(headerData.address || '')}</p>
+        
+        <div class="header-contacts">
+            ${contactsHtml}
+        </div>
+
+        <div class="header-socials">
+            ${socialsHtml}
+        </div>
+    `;
+}
+
+function escapeHtml(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[c]);
 }

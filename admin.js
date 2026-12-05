@@ -36,7 +36,9 @@ const API_URL = 'https://functions.yandexcloud.net/d4e1m42j6h2ei9q4c1gj';
 let authToken = localStorage.getItem('makeup_admin_token');
 let userRole = localStorage.getItem('makeup_admin_role');
 let userPermissions = JSON.parse(localStorage.getItem('makeup_admin_permissions') || '{"can_manage_groups":false,"can_manage_admins":false}');
-
+let headerData = null;
+let contactsData = [];
+let socialsData = [];
 
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -212,7 +214,10 @@ function switchTab(tabName, tabElement = null) {
     if (tabName === 'bookings') loadBookings();
     if (tabName === 'schedule') loadSchedule();
     if (tabName === 'admins') loadAdmins();
-    if (tabName === 'groups') loadGroups();
+    if (tabName === 'groups'){
+        loadGroups();
+        loadHeader();
+    }
     if (tabName === 'permissions') loadPermissions();
 }
 
@@ -964,6 +969,172 @@ async function loadPermissions() {
         if (e.message !== 'Не авторизован') showToast(e.message, 'error'); 
     }
 }
+
+//РЕДАКТОР ШАПКИ 
+async function loadHeader() {
+    try {
+        const data = await apiCall('GET', 'header');
+        headerData = data;
+        
+        document.getElementById('header-branch-title').value = data.branchTitle || '';
+        document.getElementById('header-accent-color').value = data.accentColor || '#ff6b00';
+        document.getElementById('header-address').value = data.address || '';
+        
+        contactsData = data.contacts || [];
+        socialsData = data.socials || [];
+        
+        renderContacts();
+        renderSocials();
+    } catch (e) {
+        if (e.message !== 'Не авторизован') showToast(e.message, 'error');
+    }
+}
+
+function renderContacts() {
+    const container = document.getElementById('contacts-container');
+    if (!container) return;
+    
+    container.innerHTML = contactsData.map((c, idx) => `
+        <div class="contact-block-editor" style="padding: 16px; background: var(--bg); border-radius: 10px; border: 1px solid var(--border); margin-bottom: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <span style="font-weight: 600; color: var(--heading);">Блок #${idx + 1}</span>
+                ${contactsData.length > 1 ? `<button type="button" class="btn btn-danger btn-sm" onclick="removeContact(${idx})" style="width: auto;">Удалить</button>` : ''}
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="form-group">
+                    <label>Название</label>
+                    <input type="text" value="${escapeHtml(c.title || '')}" onchange="updateContact(${idx}, 'title', this.value)" maxlength="50">
+                </div>
+                <div class="form-group">
+                    <label>Часы работы</label>
+                    <input type="text" value="${escapeHtml(c.hours || '')}" onchange="updateContact(${idx}, 'hours', this.value)" maxlength="100">
+                </div>
+                <div class="form-group">
+                    <label>Телефон (текст)</label>
+                    <input type="text" value="${escapeHtml(c.phone || '')}" onchange="updateContact(${idx}, 'phone', this.value)" maxlength="30">
+                </div>
+                <div class="form-group">
+                    <label>Ссылка телефона (tel:+7...)</label>
+                    <input type="text" value="${escapeHtml(c.phoneLink || '')}" onchange="updateContact(${idx}, 'phoneLink', this.value)" placeholder="tel:+74953201101">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="text" value="${escapeHtml(c.email || '')}" onchange="updateContact(${idx}, 'email', this.value)" maxlength="100">
+                </div>
+                <div class="form-group">
+                    <label>Ссылка email (mailto:...)</label>
+                    <input type="text" value="${escapeHtml(c.emailLink || '')}" onchange="updateContact(${idx}, 'emailLink', this.value)" placeholder="mailto:uz@top-academy.ru">
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function updateContact(idx, field, value) {
+    if (!contactsData[idx]) contactsData[idx] = {};
+    contactsData[idx][field] = value;
+}
+
+function addContact() {
+    if (contactsData.length >= 3) {
+        return showToast('Максимум 3 блока контактов', 'error');
+    }
+    contactsData.push({
+        title: '',
+        hours: '',
+        phone: '',
+        phoneLink: '',
+        email: '',
+        emailLink: ''
+    });
+    renderContacts();
+}
+
+function removeContact(idx) {
+    contactsData.splice(idx, 1);
+    renderContacts();
+}
+
+function renderSocials() {
+    const container = document.getElementById('socials-container');
+    if (!container) return;
+    
+    container.innerHTML = socialsData.map((s, idx) => `
+        <div class="social-block-editor" style="padding: 16px; background: var(--bg); border-radius: 10px; border: 1px solid var(--border); margin-bottom: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <span style="font-weight: 600; color: var(--heading);">Кнопка #${idx + 1}</span>
+                <button type="button" class="btn btn-danger btn-sm" onclick="removeSocial(${idx})" style="width: auto;">Удалить</button>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 2fr 150px; gap: 12px;">
+                <div class="form-group">
+                    <label>Текст кнопки</label>
+                    <input type="text" value="${escapeHtml(s.text || '')}" onchange="updateSocial(${idx}, 'text', this.value)" maxlength="30">
+                </div>
+                <div class="form-group">
+                    <label>URL ссылки</label>
+                    <input type="text" value="${escapeHtml(s.url || '')}" onchange="updateSocial(${idx}, 'url', this.value)" placeholder="https://...">
+                </div>
+                <div class="form-group">
+                    <label>Цвет фона</label>
+                    <input type="color" value="${s.color || '#0077FF'}" onchange="updateSocial(${idx}, 'color', this.value)" style="width: 100%; height: 48px; padding: 4px; border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer;">
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function updateSocial(idx, field, value) {
+    if (!socialsData[idx]) socialsData[idx] = {};
+    socialsData[idx][field] = value;
+}
+
+function addSocial() {
+    if (socialsData.length >= 5) {
+        return showToast('Максимум 5 кнопок соцсетей', 'error');
+    }
+    socialsData.push({
+        text: '',
+        url: '',
+        color: '#0077FF'
+    });
+    renderSocials();
+}
+
+function removeSocial(idx) {
+    socialsData.splice(idx, 1);
+    renderSocials();
+}
+
+async function saveHeader(e) {
+    e.preventDefault();
+    
+    const payload = {
+        branchTitle: document.getElementById('header-branch-title').value.trim(),
+        accentColor: document.getElementById('header-accent-color').value,
+        address: document.getElementById('header-address').value.trim(),
+        contacts: contactsData,
+        socials: socialsData
+    };
+    
+    try {
+        await apiCall('POST', 'saveHeader', { body: payload });
+        showToast('Шапка успешно сохранена', 'success');
+    } catch (err) {
+        await showAlert(err.message);
+    }
+}
+
+// Обработчики для редактора шапки
+document.addEventListener('DOMContentLoaded', () => {
+    const btnAddContact = document.getElementById('btn-add-contact');
+    if (btnAddContact) btnAddContact.addEventListener('click', addContact);
+    
+    const btnAddSocial = document.getElementById('btn-add-social');
+    if (btnAddSocial) btnAddSocial.addEventListener('click', addSocial);
+    
+    const headerForm = document.getElementById('header-form');
+    if (headerForm) headerForm.addEventListener('submit', saveHeader);
+});
 
 function applyTeacherRestrictions() {
     const isTeacher = userRole === 'teacher';
