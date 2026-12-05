@@ -573,6 +573,14 @@ tr.slot-expired td {
     transform: scale(0.95);
 }
 
+#header-editor-content.collapsed { display: none; }
+.header-editor-icon {
+    font-size: 1.2rem;
+    color: var(--text-muted);
+    transition: transform 0.2s;
+}
+.header-editor-icon.rotated { transform: rotate(90deg); }
+
 /*АДАПТАЦИЯ ПОД ТЕЛЕФОН*/
 @media (max-width: 768px) {
     body { padding: 16px; }

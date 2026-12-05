@@ -51,8 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (authToken && userRole) showDashboard();
     else showLogin();
 
-    // === ПРИВЯЗКА ОБРАБОТЧИКОВ СОБЫТИЙ (вместо inline onclick/onchange) ===
-    
+    //ОБРАБОТЧИКИ ОСНОВНЫХ КНОПОК
     const btnLogout = document.getElementById('btn-logout');
     if (btnLogout) btnLogout.addEventListener('click', logout);
 
@@ -77,12 +76,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const btnAddGroup = document.getElementById('btn-add-group');
     if (btnAddGroup) btnAddGroup.addEventListener('click', addGroup);
+
     const selectAllCheckbox = document.getElementById('select-all-slots');
     if (selectAllCheckbox) selectAllCheckbox.addEventListener('change', (e) => toggleSelectAll(e.target));
-    
+
     const btnDeleteSelected = document.getElementById('btn-delete-selected');
     if (btnDeleteSelected) btnDeleteSelected.addEventListener('click', deleteSelectedSlots);
+
+    const btnAddContact = document.getElementById('btn-add-contact');
+    if (btnAddContact) btnAddContact.addEventListener('click', addContact);
+
+    const btnAddSocial = document.getElementById('btn-add-social');
+    if (btnAddSocial) btnAddSocial.addEventListener('click', addSocial);
+
+    const headerForm = document.getElementById('header-form');
+    if (headerForm) headerForm.addEventListener('submit', saveHeader);
+
+    const headerToggle = document.getElementById('header-editor-toggle');
+    const headerContent = document.getElementById('header-editor-content');
+    const headerIcon = document.getElementById('header-editor-icon');
+
+    if (headerToggle && headerContent && headerIcon) {
+        headerToggle.addEventListener('click', () => {
+            headerContent.classList.toggle('collapsed');
+            headerIcon.classList.toggle('rotated');
+        });
+    }
 });
+
 
 document.getElementById('login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -191,9 +212,9 @@ function logout() {
     if (window.CaptchaManager) window.CaptchaManager.reset('captcha-wrapper');
     
     const headerContent = document.getElementById('header-editor-content');
-    if (headerContent) headerContent.style.display = 'none';
+    if (headerContent) headerContent.classList.add('collapsed');
     const headerIcon = document.getElementById('header-editor-icon');
-    if (headerIcon) headerIcon.style.transform = 'rotate(0deg)';
+    if (headerIcon) headerIcon.classList.remove('rotated');
     
     showLogin();
     document.getElementById('login-input').value = '';
@@ -1156,29 +1177,6 @@ async function saveHeader(e) {
     }
 }
 
-// Обработчики для редактора шапки
-document.addEventListener('DOMContentLoaded', () => {
-    const btnAddContact = document.getElementById('btn-add-contact');
-    if (btnAddContact) btnAddContact.addEventListener('click', addContact);
-    
-    const btnAddSocial = document.getElementById('btn-add-social');
-    if (btnAddSocial) btnAddSocial.addEventListener('click', addSocial);
-    
-    const headerForm = document.getElementById('header-form');
-    if (headerForm) headerForm.addEventListener('submit', saveHeader);
-
-    const headerToggle = document.getElementById('header-editor-toggle');
-    const headerContent = document.getElementById('header-editor-content');
-    const headerIcon = document.getElementById('header-editor-icon');
-    
-    if (headerToggle && headerContent && headerIcon) {
-        headerToggle.addEventListener('click', () => {
-            const isHidden = headerContent.style.display === 'none';
-            headerContent.style.display = isHidden ? 'block' : 'none';
-            headerIcon.style.transform = isHidden ? 'rotate(90deg)' : 'rotate(0deg)';
-        });
-    }
-});
 
 function applyTeacherRestrictions() {
     const isTeacher = userRole === 'teacher';

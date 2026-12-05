@@ -53,7 +53,6 @@
                 <div class="tab hidden" id="tab-admins" data-tab="admins">Администраторы</div>
                 <div class="tab hidden" id="tab-permissions" data-tab="permissions">Права доступа</div>
             </div>
-            </div>
 
             <div id="view-bookings" class="card hidden">
                 <h3>Записи на отработки</h3>
@@ -202,10 +201,10 @@
                 <div id="header-editor-section" style="margin-bottom: 40px; padding-bottom: 32px; border-bottom: 2px solid var(--border);">
                     <div id="header-editor-toggle" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; padding: 16px; background: var(--bg); border-radius: 12px; border: 1px solid var(--border); margin-bottom: 16px; user-select: none;">
                         <h3 style="margin: 0; font-size: 1.1rem;">Редактор шапки сайта</h3>
-                        <span id="header-editor-icon" style="font-size: 1.2rem; color: var(--text-muted); transition: transform 0.2s;">▶</span>
+                        <span id="header-editor-icon" class="header-editor-icon">▶</span>
                     </div>
                     
-                    <div id="header-editor-content" style="display: none;">
+                    <div id="header-editor-content" class="collapsed">
                         <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;">
                             Настройте отображение шапки на публичном сайте. Изменения применяются сразу после сохранения.
                         </p>
