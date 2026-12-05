@@ -29,6 +29,8 @@ document.addEventListener('click', (e) => {
         case 'delete-slot':    deleteSlot(el.dataset.date, el.dataset.time, Number(el.dataset.booked)); break;
         case 'delete-admin':   deleteAdmin(el.dataset.login); break;
         case 'delete-group':   deleteGroup(el.dataset.name); break;
+        case 'remove-contact':    removeContact(parseInt(el.dataset.idx)); break;
+        case 'remove-social':     removeSocial(parseInt(el.dataset.idx)); break;
     }
 });
 
@@ -1046,7 +1048,7 @@ function renderContacts() {
         <div class="contact-block-editor" style="padding: 16px; background: var(--bg); border-radius: 10px; border: 1px solid var(--border); margin-bottom: 12px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                 <span style="font-weight: 600; color: var(--heading);">Блок #${idx + 1}</span>
-                ${contactsData.length > 1 ? `<button type="button" class="btn btn-danger btn-sm" onclick="removeContact(${idx})" style="width: auto;">Удалить</button>` : ''}
+                ${contactsData.length > 1 ? `<button type="button" class="btn btn-danger btn-sm" data-action="remove-contact" data-idx="${idx}" style="width: auto;">Удалить</button>` : ''}
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                 <div class="form-group">
@@ -1086,7 +1088,7 @@ function renderSocials() {
         <div class="social-block-editor" style="padding: 16px; background: var(--bg); border-radius: 10px; border: 1px solid var(--border); margin-bottom: 12px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                 <span style="font-weight: 600; color: var(--heading);">Кнопка #${idx + 1}</span>
-                <button type="button" class="btn btn-danger btn-sm" onclick="removeSocial(${idx})" style="width: auto;">Удалить</button>
+                <button type="button" class="btn btn-danger btn-sm" data-action="remove-social" data-idx="${idx}" style="width: auto;">Удалить</button>
             </div>
             <div style="display: grid; grid-template-columns: 1fr 2fr 150px; gap: 12px;">
                 <div class="form-group">
@@ -1105,7 +1107,6 @@ function renderSocials() {
         </div>
     `).join('');
 }
-
 // Собирает значения из DOM в массивы перед отправкой
 function collectFormData() {
     // Собираем контакты
