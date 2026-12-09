@@ -271,8 +271,8 @@ h1 {
 
 /* Скрываем кнопку прокрутки на десктопе, где всё помещается в экран */
 @media (min-width: 901px) {
-    .scroll-right-btn {
-        display: none;
+    .scroll-right-btn-inline {
+        display: none !important;
     }
 }
 
