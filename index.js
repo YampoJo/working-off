@@ -162,10 +162,12 @@ const UI = {
             weeksMap[weekKey].slots.push(slot);
         });
 
-        const sortedWeeks = Object.values(weeksMap).sort((a, b) => a.monday - b.monday);
+                const sortedWeeks = Object.values(weeksMap).sort((a, b) => a.monday - b.monday);
         sortedWeeks.forEach(week => {
-            const wrapper = document.createElement('div');
-            wrapper.className = 'calendar-wrapper';
+            // 1. Создаем относительный контейнер для недели (для позиционирования кнопки)
+            const section = document.createElement('div');
+            section.className = 'calendar-section';
+            
             const monday = week.monday;
             const sunday = new Date(monday);
             sunday.setUTCDate(monday.getUTCDate() + 6);
@@ -173,8 +175,12 @@ const UI = {
             const weekTitle = document.createElement('div');
             weekTitle.className = 'week-header';
             weekTitle.textContent = `Неделя: ${formatDateShortUTC(monday)} — ${formatDateShortUTC(sunday)} (${monday.getUTCFullYear()})`;
-            wrapper.appendChild(weekTitle);
+            section.appendChild(weekTitle);
 
+            // 2. Контейнер с прокруткой
+            const wrapper = document.createElement('div');
+            wrapper.className = 'calendar-wrapper';
+            
             const grid = document.createElement('div');
             grid.className = 'dates-grid';
             const weekDates = [];
@@ -238,8 +244,22 @@ const UI = {
                 }
                 grid.appendChild(cell);
             }
+            
             wrapper.appendChild(grid);
-            UI.els.datesGrid.appendChild(wrapper);
+            section.appendChild(wrapper);
+
+            // 3. Создаем и добавляем кнопку прокрутки
+            const scrollBtn = document.createElement('button');
+            scrollBtn.className = 'scroll-right-btn';
+            scrollBtn.innerHTML = '›';
+            scrollBtn.setAttribute('aria-label', 'Прокрутить расписание вправо');
+            scrollBtn.addEventListener('click', () => {
+                // Прокручиваем на ширину ~2.5 ячеек (135px * 2.5 ≈ 340px)
+                wrapper.scrollBy({ left: 340, behavior: 'smooth' });
+            });
+            section.appendChild(scrollBtn);
+
+            UI.els.datesGrid.appendChild(section);
         });
         UI.els.datesGrid.classList.remove('hidden');
     },
@@ -400,6 +420,10 @@ const App = {
         UI.els.submitBtn.disabled = true;
         UI.hideMessage();
         UI.showStep('form');
+
+        setTimeout(() => {
+            UI.els.stepForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 50);
     },
 
     handleSubmit: async (e) => {

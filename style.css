@@ -199,6 +199,42 @@ h1 {
     gap: 8px;
 }
 
+.calendar-section {
+    position: relative; /* Чтобы кнопка позиционировалась относительно этого блока */
+    margin-bottom: 32px;
+}
+.calendar-section:last-child {
+    margin-bottom: 0;
+}
+
+.scroll-right-btn {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: white;
+    border: 2px solid var(--bg);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+    cursor: pointer;
+    z-index: 10;
+    transition: all 0.2s ease;
+}
+
+.scroll-right-btn:active {
+    transform: translateY(-50%) scale(0.9);
+    background: var(--primary-hover);
+}
+
+/* === ОБНОВЛЕННАЯ АДАПТИВНОСТЬ КАЛЕНДАРЯ === */
 @media (max-width: 900px) {
     .calendar-wrapper {
         overflow-x: auto;
@@ -211,19 +247,23 @@ h1 {
     .calendar-wrapper::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 3px; }
 
     .dates-grid {
-        grid-template-columns: repeat(7, 130px); 
+        /* 135px * 2.5 = 337px. На экране 360-390px это даст ровно 2 полных ячейки и "хвостик" 3-й */
+        grid-template-columns: repeat(7, 135px) !important;
         min-width: max-content;
     }
     
-    .day-cell {
-        min-width: 130px;
-        min-height: 120px;
-    }
-    .day-name {
-        min-width: 130px;
-        text-align: center;
+    .day-cell, .day-name {
+        min-width: 135px !important;
     }
 }
+
+/* Скрываем кнопку прокрутки на десктопе, где всё помещается в экран */
+@media (min-width: 901px) {
+    .scroll-right-btn {
+        display: none;
+    }
+}
+
 
 @media (max-width: 480px) {
     .dates-grid {
