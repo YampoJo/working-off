@@ -1,6 +1,4 @@
-// =====================================================================
 // 1. УТИЛИТЫ И КОНСТАНТЫ
-// =====================================================================
 const API_URL = 'https://functions.yandexcloud.net/d4e1m42j6h2ei9q4c1gj';
 
 function escapeHtml(v) {
@@ -15,9 +13,7 @@ function isSlotInArchive(dateStr, timeStr) {
     return diffMs >= 0 && diffMs < (2 * 60 * 60 * 1000);
 }
 
-// =====================================================================
 // 2. СЛОЙ API (Только запросы)
-// =====================================================================
 const API = {
     call: async (method, action, { params = {}, body = null } = {}) => {
         const url = new URL(API_URL);
@@ -64,9 +60,7 @@ const API = {
     saveHeader: (payload) => API.call('POST', 'saveHeader', { body: payload })
 };
 
-// =====================================================================
 // 3. СЛОЙ UI (Только отрисовка и DOM)
-// =====================================================================
 const UI = {
     showToast: (msg, type = 'success') => {
         const t = document.getElementById('toast');
@@ -352,9 +346,7 @@ const UI = {
     }
 };
 
-// =====================================================================
 // 4. СЛОЙ APP (Контроллер: состояние, события, бизнес-логика)
-// =====================================================================
 const App = {
     authToken: localStorage.getItem('makeup_admin_token'),
     userRole: localStorage.getItem('makeup_admin_role'),
@@ -381,7 +373,7 @@ const App = {
     },
 
     setupEventListeners: () => {
-        // Глобальная делегация событий (твоя оригинальная логика)
+        // Глобальная делегация событий
         document.addEventListener('click', (e) => {
             const el = e.target.closest('[data-action]');
             if (!el) return;
@@ -858,7 +850,7 @@ const App = {
         if (btnRefresh) btnRefresh.classList.remove('teacher-hidden');
     },
 
-    // --- Логика селектора групп (без изменений) ---
+    // Логика селектора групп
     refreshGroupsSelectors: async () => {
         try {
             const data = await API.getGroups();

@@ -415,7 +415,6 @@ tr.slot-expired td {
     background-color: #fef9c3 !important;
 }
 
-/*СТИЛИ ДЛЯ ВЫБОРА ГРУПП (MULTISELECT DROPDOWN)*/
 .groups-selector {
     position: relative;
     width: 100%;
@@ -544,12 +543,12 @@ tr.slot-expired td {
 }
 
 .booking-unconfirmed {
-    background-color: #f0fdf4 !important; /* Светло-зелёный фон */
-    border-left: 3px solid var(--primary); /* Зелёная полоска слева */
+    background-color: #f0fdf4 !important;
+    border-left: 3px solid var(--primary);
 }
 
 .booking-unconfirmed:hover td {
-    background-color: #dcfce7 !important; /* Чуть темнее при наведении */
+    background-color: #dcfce7 !important;
 }
 
 .btn-confirm {
@@ -604,7 +603,6 @@ tr.slot-expired td {
     background: #d97706 !important;
 }
 
-/*АДАПТАЦИЯ ПОД ТЕЛЕФОН*/
 @media (max-width: 768px) {
     body { padding: 16px; }
     .card { padding: 20px; }
@@ -618,7 +616,6 @@ tr.slot-expired td {
     .inline-form .btn { width: 100%; }
 }
 
-/* ФИКС: таблицы превращаются в карточки на телефоне */
 @media (max-width: 640px) {
     .table-container { 
         border: none; 

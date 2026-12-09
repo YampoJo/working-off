@@ -3,8 +3,8 @@ const CAPTCHA_SITEKEY = 'ysc1_8R2t7fd08S27W3YYJ3sTjpSExthCunG1aIBwRITZ13e68d69';
 
 window.CaptchaManager = {
     /**
-     * @param {string} wrapperId - ID контейнера
-     * @param {function} onSuccessCallback - при успешном прохождении
+     * @param {string} wrapperId
+     * @param {function} onSuccessCallback
      */
 
     render: function(wrapperId, onSuccessCallback) {
@@ -25,10 +25,10 @@ window.CaptchaManager = {
                     if (onSuccessCallback) onSuccessCallback(token);
                 },
                 'expired-callback': function() {
-                    if (onSuccessCallback) onSuccessCallback(null); // Сброс при истечении
+                    if (onSuccessCallback) onSuccessCallback(null);
                 },
                 'error-callback': function() {
-                    if (onSuccessCallback) onSuccessCallback(null); // Сброс при ошибке
+                    if (onSuccessCallback) onSuccessCallback(null);
                 }
             });
         } else {

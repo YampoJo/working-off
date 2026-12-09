@@ -1,6 +1,4 @@
-// =====================================================================
 // 1. КОНСТАНТЫ И УТИЛИТЫ (Логика без изменений)
-// =====================================================================
 const API_URL = 'https://functions.yandexcloud.net/d4e1m42j6h2ei9q4c1gj';
 
 const DEFAULT_HEADER = {
@@ -36,7 +34,7 @@ function escapeHtml(v) {
     return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
-// Твои функции работы с датами (оставлены без изменений)
+// Функции работы с датами
 function parseDateUTC(dateStr) {
     const [year, month, day] = dateStr.split('-').map(Number);
     return new Date(Date.UTC(year, month - 1, day));
@@ -67,9 +65,7 @@ function formatDateShortUTC(date) {
     return `${date.getUTCDate()}.${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
-// =====================================================================
 // 2. СЛОЙ API (Только общение с сервером)
-// =====================================================================
 const API = {
     getSchedule: async () => {
         const res = await fetch(API_URL);
@@ -100,9 +96,7 @@ const API = {
     }
 };
 
-// =====================================================================
 // 3. СЛОЙ UI (Только работа с DOM и отрисовка)
-// =====================================================================
 const UI = {
     els: {
         stepDates: document.getElementById('step-dates'),
@@ -171,20 +165,17 @@ const UI = {
             const sunday = new Date(monday);
             sunday.setUTCDate(monday.getUTCDate() + 6);
 
-            // 1. Сначала создаём контейнер прокрутки (чтобы кнопка могла на него ссылаться)
             const wrapper = document.createElement('div');
             wrapper.className = 'calendar-wrapper';
             
-            // 2. Заголовок недели с кнопкой внутри (идеальное выравнивание по высоте)
             const weekTitle = document.createElement('div');
             weekTitle.className = 'week-header';
             
             const titleText = document.createElement('span');
-            titleText.style.flex = '1'; // Текст занимает всё свободное место
+            titleText.style.flex = '1';
             titleText.textContent = `Неделя: ${formatDateShortUTC(monday)} — ${formatDateShortUTC(sunday)} (${monday.getUTCFullYear()})`;
             weekTitle.appendChild(titleText);
 
-            // 3. Кнопка прокрутки теперь является частью заголовка
             const scrollBtn = document.createElement('button');
             scrollBtn.className = 'scroll-right-btn-inline';
             scrollBtn.innerHTML = '›';
@@ -196,7 +187,6 @@ const UI = {
             
             section.appendChild(weekTitle);
             
-            // 4. Заполняем сетку (остальной код без изменений)
             const grid = document.createElement('div');
             grid.className = 'dates-grid';
             const weekDates = [];
@@ -295,9 +285,7 @@ const UI = {
     }
 };
 
-// =====================================================================
 // 4. СЛОЙ APP (Контроллер: состояние, события, связка API и UI)
-// =====================================================================
 const App = {
     selectedSlot: null,
 

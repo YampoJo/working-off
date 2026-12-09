@@ -179,10 +179,10 @@ h1 {
     font-weight: 700;
     color: var(--heading);
     margin-bottom: 14px;
-    padding: 0 12px; /* Равномерные отступы по бокам */
+    padding: 0 12px;
     display: flex;
     align-items: center;
-    justify-content: space-between; /* Текст слева, кнопка справа */
+    justify-content: space-between;
     gap: 10px;
 }
 
@@ -204,7 +204,7 @@ h1 {
 }
 
 .calendar-section {
-    position: relative; /* Чтобы кнопка позиционировалась относительно этого блока */
+    position: relative;
     margin-bottom: 32px;
 }
 .calendar-section:last-child {
@@ -228,7 +228,7 @@ h1 {
     transition: all 0.2s ease;
     flex-shrink: 0;
     line-height: 1;
-    padding-bottom: 2px; /* Небольшая коррекция для визуального центра символа › */
+    padding-bottom: 2px;
 }
 
 .scroll-right-btn-inline:active {
@@ -236,7 +236,6 @@ h1 {
     background: var(--primary-hover);
 }
 
-/* Скрываем старую абсолютную кнопку, если она вдруг осталась в кэше */
 .scroll-right-btn {
     display: none !important;
 }
@@ -246,7 +245,7 @@ h1 {
     background: var(--primary-hover);
 }
 
-/* === ОБНОВЛЕННАЯ АДАПТИВНОСТЬ КАЛЕНДАРЯ === */
+/*ОБНОВЛЕННАЯ АДАПТИВНОСТЬ КАЛЕНДАРЯ*/
 @media (max-width: 900px) {
     .calendar-wrapper {
         overflow-x: auto;
@@ -259,7 +258,6 @@ h1 {
     .calendar-wrapper::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 3px; }
 
     .dates-grid {
-        /* 135px * 2.5 = 337px. На экране 360-390px это даст ровно 2 полных ячейки и "хвостик" 3-й */
         grid-template-columns: repeat(7, 135px) !important;
         min-width: max-content;
     }
@@ -269,7 +267,6 @@ h1 {
     }
 }
 
-/* Скрываем кнопку прокрутки на десктопе, где всё помещается в экран */
 @media (min-width: 901px) {
     .scroll-right-btn-inline {
         display: none !important;
@@ -406,7 +403,7 @@ h1 {
 }
 
 #step-form, #step-success {
-    max-width: 1000px; /* Увеличили с 560px до 1000px для десктопа */
+    max-width: 1000px;
     margin-left: auto;
     margin-right: auto;
 }
