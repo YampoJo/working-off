@@ -3,10 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Политика обработки персональных данных сервиса онлайн-записи Академия ТОП Юго-Западная">
+    <meta name="robots" content="index, follow">
+    
+    <!-- Строгий CSP для статической страницы: только свои ресурсы и шрифты Google -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:;">
+    
     <title>Политика обработки персональных данных | Академия ТОП</title>
+    
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
     <style>
         :root {
             --primary: #00c48c;
@@ -21,7 +29,6 @@
             --text-muted: #64748b;
             --border: #e5e7eb;
         }
-
 
         * { 
             box-sizing: border-box; 
@@ -49,7 +56,7 @@
 
         /* Логотип и шапка */
         .header-brand {
-            display: flex;
+            display: inline-flex;
             align-items: center;
             gap: 2px;
             margin-bottom: 32px;
@@ -167,6 +174,31 @@
             text-decoration: none;
         }
 
+        /* Стили для печати (PDF или принтер) */
+        @media print {
+            body { 
+                background: white; 
+                padding: 0; 
+                color: black;
+            }
+            .container { margin: 0; max-width: 100%; }
+            .header-brand { display: none; } /* Скрываем логотип при печати */
+            .document-card { 
+                box-shadow: none; 
+                border: none; 
+                padding: 0; 
+                border-radius: 0;
+            }
+            .back-btn { display: none; } /* Скрываем кнопку назад */
+            .highlight { 
+                background-color: #f0f0f0; 
+                border-left: 4px solid #333; 
+                color: black;
+            }
+            a { color: black; text-decoration: underline; }
+            h1, h2 { color: black; }
+        }
+
         /* Адаптация под мобильные */
         @media (max-width: 640px) {
             body { padding: 16px 12px; }
@@ -242,7 +274,7 @@
                 <ul>
                     <li>Согласия законного представителя несовершеннолетнего, полученного через форму на сайте</li>
                     <li>Федерального закона от 27.07.2006 № 152-ФЗ «О персональных данных»</li>
-                    <li>Статьи 64 Семейного кодекса РФ (права и обязанности законных представителей по защите прав несовершеннолетних)</li>
+                    <li>Статьи 64 Семейного кодекса РФ (права и обязанности законных представителей по защите прав несовершеннолетних)</td>
                 </ul>
             </div>
 
@@ -258,10 +290,10 @@
 
                 <p><strong>5.2. Место хранения и технические меры защиты:</strong></p>
                 <ul>
-                    <li>Данные хранятся в защищённом хранилище (объектном хранилище) провайдера ООО «Яндекс» (Yandex Cloud), серверы которого расположены на территории РФ</li>
+                    <li>Данные хранятся в защищённом облачном хранилище (Yandex Cloud), серверы которого расположены на территории РФ</li>
                     <li>Передача данных осуществляется по защищённому протоколу HTTPS (TLS)</li>
-                    <li>Доступ к данным осуществляется только по уникальным ключам доступа (API-ключам), хранящимся в защищённом хранилище секретов</li>
-                    <li>Регулярное резервное копирование данных</li>
+                    <li>Персональные данные (ФИ, телефон) шифруются на стороне приложения перед сохранением (алгоритм Fernet/AES)</li>
+                    <li>Доступ к данным осуществляется только по уникальным ключам доступа, хранящимся в защищённом хранилище секретов</li>
                 </ul>
 
                 <p><strong>5.3. Круг лиц, имеющих доступ к персональным данным:</strong></p>
@@ -278,10 +310,10 @@
                 <p>Персональные данные обрабатываются и хранятся:</p>
                 <ul>
                     <li>В течение срока актуальности записи на дополнительное занятие (отработку)</li>
-                    <li>Не более 2 (двух) часов с момента завершения записи на занятие</li>
+                    <li>Не более 2 (двух) часов с момента завершения записи на занятие (автоматическая очистка архивных слотов)</li>
                     <li>До момента отзыва согласия субъектом персональных данных</li>
                 </ul>
-                <p>После достижения целей обработки или получения отзыва согласия персональные данные подлежат автоматическому уничтожению в срок не более 2 (двух) часов.</p>
+                <p>После достижения целей обработки или получения отзыва согласия персональные данные подлежат автоматическому уничтожению.</p>
             </div>
 
             <div class="section">
