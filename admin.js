@@ -310,8 +310,8 @@ const UI = {
         document.getElementById('header-address').value = data.address || '';
         App.contactsData = data.contacts || [];
         App.socialsData = data.socials || [];
-        App.renderContacts();
-        App.renderSocials();
+        UI.renderContacts();
+        UI.renderSocials();
     },
 
     renderContacts: () => {
