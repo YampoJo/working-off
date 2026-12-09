@@ -162,9 +162,8 @@ const UI = {
             weeksMap[weekKey].slots.push(slot);
         });
 
-                const sortedWeeks = Object.values(weeksMap).sort((a, b) => a.monday - b.monday);
+        const sortedWeeks = Object.values(weeksMap).sort((a, b) => a.monday - b.monday);
         sortedWeeks.forEach(week => {
-            // 1. Создаем относительный контейнер для недели (для позиционирования кнопки)
             const section = document.createElement('div');
             section.className = 'calendar-section';
             
@@ -172,15 +171,32 @@ const UI = {
             const sunday = new Date(monday);
             sunday.setUTCDate(monday.getUTCDate() + 6);
 
-            const weekTitle = document.createElement('div');
-            weekTitle.className = 'week-header';
-            weekTitle.textContent = `Неделя: ${formatDateShortUTC(monday)} — ${formatDateShortUTC(sunday)} (${monday.getUTCFullYear()})`;
-            section.appendChild(weekTitle);
-
-            // 2. Контейнер с прокруткой
+            // 1. Сначала создаём контейнер прокрутки (чтобы кнопка могла на него ссылаться)
             const wrapper = document.createElement('div');
             wrapper.className = 'calendar-wrapper';
             
+            // 2. Заголовок недели с кнопкой внутри (идеальное выравнивание по высоте)
+            const weekTitle = document.createElement('div');
+            weekTitle.className = 'week-header';
+            
+            const titleText = document.createElement('span');
+            titleText.style.flex = '1'; // Текст занимает всё свободное место
+            titleText.textContent = `Неделя: ${formatDateShortUTC(monday)} — ${formatDateShortUTC(sunday)} (${monday.getUTCFullYear()})`;
+            weekTitle.appendChild(titleText);
+
+            // 3. Кнопка прокрутки теперь является частью заголовка
+            const scrollBtn = document.createElement('button');
+            scrollBtn.className = 'scroll-right-btn-inline';
+            scrollBtn.innerHTML = '›';
+            scrollBtn.setAttribute('aria-label', 'Прокрутить расписание вправо');
+            scrollBtn.addEventListener('click', () => {
+                wrapper.scrollBy({ left: 340, behavior: 'smooth' });
+            });
+            weekTitle.appendChild(scrollBtn);
+            
+            section.appendChild(weekTitle);
+            
+            // 4. Заполняем сетку (остальной код без изменений)
             const grid = document.createElement('div');
             grid.className = 'dates-grid';
             const weekDates = [];
@@ -247,18 +263,6 @@ const UI = {
             
             wrapper.appendChild(grid);
             section.appendChild(wrapper);
-
-            // 3. Создаем и добавляем кнопку прокрутки
-            const scrollBtn = document.createElement('button');
-            scrollBtn.className = 'scroll-right-btn';
-            scrollBtn.innerHTML = '›';
-            scrollBtn.setAttribute('aria-label', 'Прокрутить расписание вправо');
-            scrollBtn.addEventListener('click', () => {
-                // Прокручиваем на ширину ~2.5 ячеек (135px * 2.5 ≈ 340px)
-                wrapper.scrollBy({ left: 340, behavior: 'smooth' });
-            });
-            section.appendChild(scrollBtn);
-
             UI.els.datesGrid.appendChild(section);
         });
         UI.els.datesGrid.classList.remove('hidden');

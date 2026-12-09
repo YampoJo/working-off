@@ -179,11 +179,13 @@ h1 {
     font-weight: 700;
     color: var(--heading);
     margin-bottom: 14px;
-    padding-left: 12px;
+    padding: 0 12px; /* Равномерные отступы по бокам */
     display: flex;
     align-items: center;
+    justify-content: space-between; /* Текст слева, кнопка справа */
     gap: 10px;
 }
+
 .week-header::before {
     content: '';
     display: block;
@@ -191,6 +193,8 @@ h1 {
     height: 20px;
     background: var(--primary);
     border-radius: 2px;
+    flex-shrink: 0;
+    margin-right: 8px;
 }
 
 .dates-grid {
@@ -207,26 +211,34 @@ h1 {
     margin-bottom: 0;
 }
 
-.scroll-right-btn {
-    position: absolute;
-    right: 8px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 40px;
-    height: 40px;
+.scroll-right-btn-inline {
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     background: var(--primary);
     color: white;
     border: 2px solid var(--bg);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.5rem;
+    font-size: 1.4rem;
     font-weight: 700;
     cursor: pointer;
-    z-index: 10;
     transition: all 0.2s ease;
+    flex-shrink: 0;
+    line-height: 1;
+    padding-bottom: 2px; /* Небольшая коррекция для визуального центра символа › */
+}
+
+.scroll-right-btn-inline:active {
+    transform: scale(0.9);
+    background: var(--primary-hover);
+}
+
+/* Скрываем старую абсолютную кнопку, если она вдруг осталась в кэше */
+.scroll-right-btn {
+    display: none !important;
 }
 
 .scroll-right-btn:active {
