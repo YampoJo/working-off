@@ -358,15 +358,25 @@ const App = {
     groupsSelectorsState: {},
     availableGroupsCache: [],
 
-    init: () => {
+        init: () => {
         if (typeof window.CaptchaManager !== 'undefined') {
             window.CaptchaManager.render('captcha-wrapper');
         }
-        if (App.authToken && App.userRole) App.showDashboard();
-        else App.showLogin();
+        
+        // Явно читаем данные из localStorage при старте
+        App.authToken = localStorage.getItem('makeup_admin_token');
+        App.userRole = localStorage.getItem('makeup_admin_role');
+        App.userPermissions = JSON.parse(localStorage.getItem('makeup_admin_permissions') || '{"can_manage_groups":false,"can_manage_admins":false}');
+
+        if (App.authToken && App.userRole) {
+            App.showDashboard();
+        } else {
+            App.showLogin();
+        }
 
         App.setupEventListeners();
-        if (App.userRole !== 'teacher') {
+
+        if (App.authToken && App.userRole !== 'teacher') {
             App.initGroupsSelector('groups-selector-single', 'single');
             App.initGroupsSelector('groups-selector-bulk', 'bulk');
         }
@@ -454,6 +464,11 @@ const App = {
             tabPermissions.classList.add('hidden');
         }
         App.applyTeacherRestrictions();
+        
+        if (App.userRole !== 'teacher') {
+            App.refreshGroupsSelectors();
+        }
+
         App.loadBookings();
     },
 
@@ -852,6 +867,8 @@ const App = {
 
     // Логика селектора групп
     refreshGroupsSelectors: async () => {
+        if (!App.authToken) return; 
+
         try {
             const data = await API.getGroups();
             App.availableGroupsCache = data || [];

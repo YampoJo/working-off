@@ -21,6 +21,7 @@ window.CaptchaManager = {
         if (typeof window.smartCaptcha !== 'undefined') {
             window.smartCaptcha.render(captchaDiv, {
                 sitekey: CAPTCHA_SITEKEY,
+                robustness: 'secure',
                 callback: function(token) {
                     if (onSuccessCallback) onSuccessCallback(token);
                 },
